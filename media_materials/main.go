@@ -13,6 +13,7 @@ import (
 	"media_agent/hertz_infra/authn/resourceaccess"
 	"media_agent/hertz_infra/config"
 	"media_agent/hertz_infra/serverhertz"
+	"media_agent/internal/objectstorage"
 	"media_agent/media_materials/biz/dal"
 	assetkindrepo "media_agent/media_materials/biz/dal/repo/asset_kind"
 	generatedassetrepo "media_agent/media_materials/biz/dal/repo/generated_asset"
@@ -31,7 +32,6 @@ import (
 	productsvc "media_agent/media_materials/biz/service/product"
 	vipsvc "media_agent/media_materials/biz/service/virtual_ip"
 	"media_agent/media_materials/biz/shared/auth"
-	"media_agent/media_materials/biz/shared/objectstorage"
 	mcpworkflow "media_agent/media_materials/biz/workflow"
 	uploadworkflow "media_agent/media_materials/biz/workflow/library_object_upload"
 )

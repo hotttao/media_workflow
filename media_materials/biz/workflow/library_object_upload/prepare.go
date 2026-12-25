@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"media_agent/media_materials/biz/shared/objectstorage"
+	"media_agent/internal/objectstorage"
 )
 
 type PrepareCommand struct {

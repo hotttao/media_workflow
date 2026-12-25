@@ -1,7 +1,5 @@
 package asset_kind
 
-import "media_agent/media_materials/biz/domain/asset_kind"
-
 // RegisterCommand 注册新 asset_kind。
 type RegisterCommand struct {
 	Name         string
@@ -17,6 +15,3 @@ type UpdateCommand struct {
 	Description string
 	Status      string // 可空 = 不改
 }
-
-// ListQuery 列表过滤（透传 domain.ListQuery）。
-type ListQuery = asset_kind.ListQuery

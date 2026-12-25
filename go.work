@@ -4,6 +4,7 @@ use (
 	./harness
 	./hertz_gen
 	./hertz_infra
+	./internal/objectstorage
 	./media-cli
 	./media_materials
 	./media_worker

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"media_agent/internal/objectstorage"
 	domain "media_agent/media_materials/biz/domain/generated_asset"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 type verifiedStorage struct {

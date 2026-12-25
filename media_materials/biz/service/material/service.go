@@ -98,7 +98,7 @@ func (s *Service) Get(ctx context.Context, id, callerID string, callerTeams []st
 }
 
 // List 分页（仅返回 caller 可见的：自己的 / public；team 待接入）。
-func (s *Service) List(ctx context.Context, q ListQuery, callerID string, callerTeams []string) ([]*domain.Material, int, error) {
+func (s *Service) List(ctx context.Context, q domain.ListQuery, callerID string, callerTeams []string) ([]*domain.Material, int, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
 	}

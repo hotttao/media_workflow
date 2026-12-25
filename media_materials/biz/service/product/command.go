@@ -1,7 +1,5 @@
 package product
 
-import domain "media_agent/media_materials/biz/domain/product"
-
 type CreateCommand struct {
 	OrganizationID   string
 	Scope            string
@@ -37,5 +35,3 @@ type ImageCommand struct {
 	IsMain     bool
 	SortOrder  int
 }
-
-type ListQuery = domain.ListQuery

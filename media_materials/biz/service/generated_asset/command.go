@@ -2,8 +2,6 @@ package generated_asset
 
 import (
 	"time"
-
-	domain "media_agent/media_materials/biz/domain/generated_asset"
 )
 
 // UpsertCommand 由 media_workflow execution 期调用，落产物 + 生成记录。
@@ -25,8 +23,6 @@ type UpsertCommand struct {
 	SourceVirtualIPID string
 	SourceProductID   string
 }
-
-type ListQuery = domain.ListQuery
 
 // ImportCommand is accepted only through the migration-only internal API.
 // ObjectPath already points at a verified object in our own storage.

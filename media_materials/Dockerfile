@@ -5,10 +5,12 @@ ENV GOSUMDB=off
 WORKDIR /workspace
 COPY hertz_gen/go.mod hertz_gen/go.sum hertz_gen/
 COPY hertz_infra/go.mod hertz_infra/go.sum hertz_infra/
+COPY internal/objectstorage/go.mod internal/objectstorage/go.sum internal/objectstorage/
 COPY media_materials/go.mod media_materials/go.sum media_materials/
 RUN cd media_materials && GOWORK=off go mod download
 COPY hertz_gen/ hertz_gen/
 COPY hertz_infra/ hertz_infra/
+COPY internal/objectstorage/ internal/objectstorage/
 COPY media_materials/ media_materials/
 RUN --mount=type=cache,target=/root/.cache/go-build cd media_materials && GOWORK=off CGO_ENABLED=0 go build -o /out/media_materials .
 

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"media_agent/internal/objectstorage"
 	domain "media_agent/media_materials/biz/domain/generated_asset"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 type listRepo struct {
@@ -76,7 +76,7 @@ func TestListStorageIsBoundedParallelOrderedAndFailsClosed(t *testing.T) {
 			var items []*domain.GeneratedAsset
 			var total int
 			var err error
-			go func() { defer close(done); items, total, err = s.List(ctx, ListQuery{Limit: 24}) }()
+			go func() { defer close(done); items, total, err = s.List(ctx, domain.ListQuery{Limit: 24}) }()
 			// No timing-based speed assertion: eight independent resolutions must
 			// enter while all remain blocked, and the page never exceeds that cap.
 			for range 8 {

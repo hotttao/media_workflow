@@ -8,8 +8,8 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/common/ut"
+	"media_agent/internal/objectstorage"
 	"media_agent/media_materials/biz/shared/auth"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 type fakeResolver struct {

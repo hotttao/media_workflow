@@ -3,11 +3,11 @@ module media_agent/media_materials
 go 1.26.3
 
 require (
-	github.com/aws/aws-sdk-go-v2 v1.41.4
-	github.com/aws/aws-sdk-go-v2/config v1.32.12
-	github.com/aws/aws-sdk-go-v2/credentials v1.19.12
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.89.1
-	github.com/aws/smithy-go v1.24.2
+	github.com/aws/aws-sdk-go-v2 v1.41.4 // indirect
+	github.com/aws/aws-sdk-go-v2/config v1.32.12 // indirect
+	github.com/aws/aws-sdk-go-v2/credentials v1.19.12 // indirect
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.89.1 // indirect
+	github.com/aws/smithy-go v1.24.2 // indirect
 	github.com/cloudwego/hertz v0.10.5
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/golang-migrate/migrate/v4 v4.19.1
@@ -176,9 +176,12 @@ require (
 	gorm.io/datatypes v1.2.4 // indirect
 	gorm.io/driver/mysql v1.5.7 // indirect
 	gorm.io/hints v1.1.0 // indirect
+	media_agent/internal/objectstorage v0.0.0
 )
 
 replace (
 	media_agent/hertz_gen => ../hertz_gen
 	media_agent/hertz_infra => ../hertz_infra
 )
+
+replace media_agent/internal/objectstorage => ../internal/objectstorage

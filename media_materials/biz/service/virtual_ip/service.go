@@ -85,7 +85,7 @@ func (s *Service) Get(ctx context.Context, id, callerID string, callerTeams []st
 	return v, nil
 }
 
-func (s *Service) List(ctx context.Context, q ListQuery, callerID string, callerTeams []string) ([]*domain.VirtualIp, int, error) {
+func (s *Service) List(ctx context.Context, q domain.ListQuery, callerID string, callerTeams []string) ([]*domain.VirtualIp, int, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
 	}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"media_agent/media_materials/biz/shared/objectstorage"
+	"media_agent/internal/objectstorage"
 )
 
 type prepareStorage struct {

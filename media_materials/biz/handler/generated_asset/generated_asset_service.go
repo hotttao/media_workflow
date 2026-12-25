@@ -50,7 +50,7 @@ func ListGeneratedAssets(ctx context.Context, c *app.RequestContext) {
 	if pageSize <= 0 {
 		pageSize = 50
 	}
-	items, total, err := Svc.List(ctx, gensvc.ListQuery{
+	items, total, err := Svc.List(ctx, domain.ListQuery{
 		OrganizationIDs: auth.OrganizationsFromContext(ctx), CallerID: auth.CallerID(ctx), CallerTeamIDs: auth.TeamsFromContext(ctx),
 		Scope: req.GetScope(), AssetKind: req.GetAssetKind(), Owner: req.GetOwner(),
 		JobID: req.GetJobId(), SourceVipID: req.GetSourceVirtualIpId(), SourceProdID: req.GetSourceProductId(),

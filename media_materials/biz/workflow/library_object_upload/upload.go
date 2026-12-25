@@ -12,8 +12,8 @@ import (
 	"regexp"
 	"strings"
 
+	"media_agent/internal/objectstorage"
 	"media_agent/media_materials/biz/shared"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 const (

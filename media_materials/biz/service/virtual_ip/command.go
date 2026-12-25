@@ -1,7 +1,5 @@
 package virtual_ip
 
-import domain "media_agent/media_materials/biz/domain/virtual_ip"
-
 type CreateCommand struct {
 	OrganizationID      string
 	Scope               string
@@ -35,5 +33,3 @@ type GrantCommand struct {
 	Permission string
 	GrantedBy  string
 }
-
-type ListQuery = domain.ListQuery

@@ -1,7 +1,5 @@
 package material
 
-import domain "media_agent/media_materials/biz/domain/material"
-
 // CreateCommand 创建 material。
 type CreateCommand struct {
 	OrganizationID string
@@ -40,5 +38,3 @@ type AddBindingCommand struct {
 	OwnerID    string
 	BoundBy    string
 }
-
-type ListQuery = domain.ListQuery

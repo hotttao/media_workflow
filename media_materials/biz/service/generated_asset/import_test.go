@@ -9,10 +9,10 @@ import (
 
 	"gorm.io/gorm"
 
+	"media_agent/internal/objectstorage"
 	asset "media_agent/media_materials/biz/domain/generated_asset"
 	product "media_agent/media_materials/biz/domain/product"
 	vip "media_agent/media_materials/biz/domain/virtual_ip"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 const testDigest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

@@ -75,7 +75,7 @@ func ListMaterials(ctx context.Context, c *app.RequestContext) {
 	if onlyMine {
 		owner = auth.CallerID(ctx)
 	}
-	items, total, err := Svc.List(ctx, materialsvc.ListQuery{OrganizationID: req.GetOrganizationId(), Scope: req.GetScope(),
+	items, total, err := Svc.List(ctx, domain.ListQuery{OrganizationID: req.GetOrganizationId(), Scope: req.GetScope(),
 		AssetKinds: parseAssetKinds(req.GetAssetKind()), Owner: owner, Visibility: req.GetVisibility(), Limit: size, Offset: (page - 1) * size},
 		auth.CallerID(ctx), auth.TeamsFromContext(ctx))
 	if err != nil {

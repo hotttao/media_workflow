@@ -68,7 +68,7 @@ func (s *Service) Get(ctx context.Context, id string) (*domain.Product, error) {
 	return p, nil
 }
 
-func (s *Service) List(ctx context.Context, q ListQuery) ([]*domain.Product, int, error) {
+func (s *Service) List(ctx context.Context, q domain.ListQuery) ([]*domain.Product, int, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
 	}

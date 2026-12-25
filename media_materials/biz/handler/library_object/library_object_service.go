@@ -11,8 +11,8 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	library_object "media_agent/hertz_gen/model/media_materials/library_object"
+	"media_agent/internal/objectstorage"
 	"media_agent/media_materials/biz/shared/auth"
-	"media_agent/media_materials/biz/shared/objectstorage"
 	uploadworkflow "media_agent/media_materials/biz/workflow/library_object_upload"
 )
 

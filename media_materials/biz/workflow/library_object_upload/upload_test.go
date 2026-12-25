@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"media_agent/media_materials/biz/shared/objectstorage"
+	"media_agent/internal/objectstorage"
 )
 
 var pngBytes = []byte("\x89PNG\r\n\x1a\nimage-data")

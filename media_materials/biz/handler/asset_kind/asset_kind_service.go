@@ -71,7 +71,7 @@ func ListAssetKinds(ctx context.Context, c *app.RequestContext) {
 	if pageSize <= 0 {
 		pageSize = 50
 	}
-	items, total, err := Svc.List(ctx, assetkindsvc.ListQuery{
+	items, total, err := Svc.List(ctx, domain.ListQuery{
 		ResourceType: req.GetResourceType(),
 		MediaType:    req.GetMediaType(),
 		Status:       req.GetStatus(),

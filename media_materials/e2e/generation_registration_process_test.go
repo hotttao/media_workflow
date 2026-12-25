@@ -15,11 +15,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"media_agent/internal/objectstorage"
 	"media_agent/media_materials/biz/dal"
 	repo "media_agent/media_materials/biz/dal/repo/generated_asset"
 	domain "media_agent/media_materials/biz/domain/generated_asset"
 	service "media_agent/media_materials/biz/service/generated_asset"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 type noReplayAssetWrite struct{ domain.Repo }

@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"media_agent/internal/objectstorage"
 	domain "media_agent/media_materials/biz/domain/generated_asset"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 type resultStore struct {

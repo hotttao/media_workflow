@@ -63,7 +63,7 @@ func ListProducts(ctx context.Context, c *app.RequestContext) {
 	if size <= 0 {
 		size = 50
 	}
-	items, total, err := Svc.List(ctx, productsvc.ListQuery{OrganizationID: req.GetOrganizationId(), Scope: req.GetScope(), Name: req.GetName(),
+	items, total, err := Svc.List(ctx, domain.ListQuery{OrganizationID: req.GetOrganizationId(), Scope: req.GetScope(), Name: req.GetName(),
 		TargetAudience: req.GetTargetAudience(), Tag: req.GetTag(), Status: req.GetStatus(), Limit: size, Offset: (page - 1) * size})
 	if err != nil {
 		httperr.Write(c, err, 500, "product")

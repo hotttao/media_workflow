@@ -14,11 +14,11 @@ import (
 	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
 
+	"media_agent/internal/objectstorage"
 	domain "media_agent/media_materials/biz/domain/generated_asset"
 	productdomain "media_agent/media_materials/biz/domain/product"
 	vipdomain "media_agent/media_materials/biz/domain/virtual_ip"
 	"media_agent/media_materials/biz/shared"
-	"media_agent/media_materials/biz/shared/objectstorage"
 )
 
 var sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -314,7 +314,7 @@ func (s *Service) GetForCaller(ctx context.Context, id, callerID string, callerT
 	return a, nil
 }
 
-func (s *Service) List(ctx context.Context, q ListQuery) ([]*domain.GeneratedAsset, int, error) {
+func (s *Service) List(ctx context.Context, q domain.ListQuery) ([]*domain.GeneratedAsset, int, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
 	}

@@ -90,7 +90,7 @@ func (s *Service) Lookup(ctx context.Context, name string) (string, string, stri
 }
 
 // List 分页过滤。
-func (s *Service) List(ctx context.Context, q ListQuery) ([]*domain.AssetKind, int, error) {
+func (s *Service) List(ctx context.Context, q domain.ListQuery) ([]*domain.AssetKind, int, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
 	}
