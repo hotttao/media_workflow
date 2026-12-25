@@ -1,0 +1,89 @@
+services:
+  media_workflow:
+    build:
+      context: ..
+      dockerfile: media_workflow/Dockerfile
+    ports:
+    - 8002:8002
+    env_file:
+    - ../docker-compose/.env.${INFRA:-unit}
+    environment:
+      POSTGRES_DSN: postgres://media_auth:media_auth@host.docker.internal:5432/media_workflow?sslmode=disable
+      MEDIA_AUTH_URL: http://media_auth:8001
+      MEDIA_MATERIALS_URL: http://host.docker.internal:8003
+      MEDIA_STORAGE_PUBLIC_ENDPOINT: ${MEDIA_STORAGE_PUBLIC_ENDPOINT:-http://mini-001.local:8333}
+      MEDIA_CONTROL_URL: http://host.docker.internal:8007
+      CONTROL_INTERNAL_TOKEN: ${CONTROL_INTERNAL_TOKEN:-dev-control-internal-token}
+      CONDUCTOR_URL: http://conductor:8080
+      INTERNAL_JWKS_URL: http://oathkeeper:4456/.well-known/jwks.json
+      INTERNAL_JWT_ISSUER: http://oathkeeper:4456/
+      AGENT_JWKS_URL: http://host.docker.internal:8006/internal/.well-known/agent-jwks.json
+      AGENT_JWT_ISSUER: ${AGENT_JWT_ISSUER:-urn:media:agent-gateway}
+      MEDIA_MCP_ENABLED: ${MEDIA_MCP_ENABLED:-false}
+      MCP_DELEGATION_ISSUER: ${MCP_DELEGATION_ISSUER:-}
+      MCP_DELEGATION_JWKS_URL: ${MCP_DELEGATION_JWKS_URL:-http://host.docker.internal:8006/.well-known/mcp-jwks.json}
+      MCP_WORKFLOW_SERVICE_TOKEN: ${MCP_WORKFLOW_SERVICE_TOKEN:-}
+      ORY_KRATOS_PUBLIC_URL: http://kratos:4433
+      MEDIA_AUTH_INTERNAL_TOKEN: ${MEDIA_AUTH_INTERNAL_TOKEN:-dev-media-auth-internal-token}
+      MEDIA_MATERIALS_INTERNAL_TOKEN: ${MEDIA_MATERIALS_INTERNAL_TOKEN:-dev-media-materials-internal-token}
+      # Disabled by default; only a one-shot migration operator supplies this.
+      MEDIA_WORKFLOW_MIGRATION_TOKEN: ${MEDIA_WORKFLOW_MIGRATION_TOKEN:-}
+      LOG_DIR: /media_logs/media-workflow
+    volumes:
+    - ../media_logs/media-workflow:/media_logs/media-workflow
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    - mini-001.local:host-gateway
+    networks:
+    - media-net
+    - auth
+    restart: unless-stopped
+
+  internal_worker:
+    build:
+      context: ..
+      dockerfile: media_workflow/Dockerfile
+    entrypoint: ["/app/media_workflow_internal_worker"]
+    environment:
+      CONDUCTOR_URL: http://conductor:8080
+      POSTGRES_DSN: postgres://media_auth:media_auth@host.docker.internal:5432/media_workflow?sslmode=disable
+      MEDIA_MATERIALS_URL: http://media_materials:8003
+      MEDIA_STORAGE_PUBLIC_ENDPOINT: ${MEDIA_STORAGE_PUBLIC_ENDPOINT:-http://mini-001.local:8333}
+      MEDIA_STORAGE_BUCKET: ${MEDIA_STORAGE_BUCKET:-media}
+      MEDIA_MATERIALS_INTERNAL_TOKEN: ${MEDIA_MATERIALS_INTERNAL_TOKEN:-dev-media-materials-internal-token}
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    - mini-001.local:host-gateway
+    networks:
+    - media-net
+    restart: unless-stopped
+
+  managed_worker:
+    profiles: [managed-worker]
+    build:
+      context: ..
+      dockerfile: media_workflow/Dockerfile
+    entrypoint: ["/app/media_workflow_managed_worker"]
+    environment:
+      CONFIG_FILE: /app/conf/managed-worker.yaml
+      POSTGRES_DSN: postgres://media_auth:media_auth@host.docker.internal:5432/media_workflow?sslmode=disable
+      CONDUCTOR_URL: http://conductor:8080
+      MANAGED_EXECUTOR_URL: ${MANAGED_EXECUTOR_URL:-http://host.docker.internal:8010}
+      MEDIA_STORAGE_PUBLIC_ENDPOINT: ${MEDIA_STORAGE_PUBLIC_ENDPOINT:-http://mini-001.local:8333}
+      MEDIA_MATERIALS_URL: http://media_materials:8003
+      MEDIA_MATERIALS_INTERNAL_TOKEN: ${MEDIA_MATERIALS_INTERNAL_TOKEN:-dev-media-materials-internal-token}
+    volumes:
+    - ${MANAGED_WORKER_CONFIG:-./conf/managed-worker.example.yaml}:/app/conf/managed-worker.yaml:ro
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    - mini-001.local:host-gateway
+    networks: [media-net]
+    restart: unless-stopped
+
+networks:
+  media-net:
+    external: true
+    name: media-net
+  auth:
+    external: true
+    name: media-auth

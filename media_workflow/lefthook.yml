@@ -1,0 +1,13 @@
+pre-commit:
+  commands:
+    gofmt:
+      glob: "*.go"
+      run: gofmt -w {staged_files} && git add {staged_files}
+    arch-check:
+      run: go run ../harness/tools/archcheck
+    staticcheck:
+      run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+    dead-check:
+      run: go run ../harness/tools/deadcheck
+    test:
+      run: go test ./...

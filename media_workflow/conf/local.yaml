@@ -1,0 +1,103 @@
+app:
+  name: media-workflow
+  version: v1
+  env: ${APP_ENV:-local}
+
+server:
+  enabled: true
+  address: ${SERVER_ADDR:-:8002}
+
+# Managed capabilities are explicitly enabled and allowlisted in deployments.
+managed_worker:
+  enabled: false
+
+database:
+  enabled: true
+  driver: postgres
+  dsn: ${POSTGRES_DSN:-postgres://media_auth:media_auth@127.0.0.1:5432/media_workflow?sslmode=disable}
+  max_open_conns: 50
+  max_idle_conns: 10
+  migrate_on_start: true
+
+consul:
+  enabled: ${CONSUL_ENABLED:-false}
+
+consul_kv:
+  enabled: ${CONSUL_KV_ENABLED:-false}
+
+otel:
+  enabled: ${OTEL_ENABLED:-false}
+
+prometheus:
+  enabled: ${PROMETHEUS_ENABLED:-false}
+
+access_log:
+  enabled: true
+  format: "[${time}] ${status} - ${latency} ${method} ${path}"
+  time_format: "2006-01-02T15:04:05Z"
+
+log:
+  enabled: true
+  level: ${LOG_LEVEL:-debug}
+  dir: ${LOG_DIR:-}
+  filename: app.log
+  max_size_mb: 100
+  max_backups: 10
+  max_age_days: 7
+  compress: true
+  console: true
+
+recovery:
+  enabled: true
+  print_stack: true
+
+request_id:
+  enabled: true
+  header: "X-Request-ID"
+
+cors:
+  enabled: true
+  allow_origins: ["*"]
+  allow_methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+  allow_headers: ["*"]
+  allow_credentials: false
+  max_age_seconds: 600
+
+pprof:
+  enabled: true
+  prefix: "/debug/pprof"
+
+health:
+  enabled: true
+  path: "/health"
+
+
+# auth 中间件配置（jwt_secret/jwt_expires 走 AuthConfig；其余走环境变量）
+auth:
+  jwt_secret: ${MW_JWT_SECRET:-mw-shared-secret-change-me}
+  jwt_expires_in_seconds: 604800
+  oauth_client_secret: ${MW_WORKFLOW_OAUTH_CLIENT_SECRET:-mw_workflow_secret_dev}
+
+# 下游 client
+client:
+  media_auth:
+    enabled: true
+    service_name: "media-auth"
+    base_domain: ${MEDIA_AUTH_URL:-http://127.0.0.1:8001}
+    use_discovery: false
+  media_materials:
+    enabled: true
+    service_name: "media-materials"
+    base_domain: ${MEDIA_MATERIALS_URL:-http://127.0.0.1:8003}
+    use_discovery: false
+
+# media_workflow job 配置
+job:
+  max_retries: 3
+  claim_timeout_seconds: 600
+
+mcp_delegation:
+  enabled: ${MEDIA_MCP_ENABLED:-false}
+  issuer: ${MCP_DELEGATION_ISSUER:-}
+  jwks_url: ${MCP_DELEGATION_JWKS_URL:-}
+  service_token: ${MCP_WORKFLOW_SERVICE_TOKEN:-}
