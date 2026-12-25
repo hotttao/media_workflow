@@ -13,8 +13,8 @@ import (
 	"media_agent/media_workflow/biz/dal"
 	repo "media_agent/media_workflow/biz/dal/repo/job"
 	domain "media_agent/media_workflow/biz/domain/job"
-	service "media_agent/media_workflow/biz/service/job"
 	"media_agent/media_workflow/biz/shared/taskref"
+	service "media_agent/media_workflow/biz/workflow/job"
 )
 
 // Real acceptance transaction and projections, controlled engine snapshots.

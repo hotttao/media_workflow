@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"media_agent/media_workflow/biz/dal"
 	domain "media_agent/media_workflow/biz/domain/workflow"
 	"media_agent/media_workflow/biz/policy/resource"
 	"media_agent/media_workflow/biz/shared"
@@ -18,7 +17,7 @@ type Service struct {
 	authority      shared.ResourceAuthority
 	repo           domain.Repo
 	grants         domain.GrantRepo
-	tx             dal.TxRunner
+	tx             shared.TxRunner
 	templateLookup domain.TemplateLookup
 	publisher      domain.Publisher
 	publications   domain.PublicationRepo
@@ -45,7 +44,7 @@ func (s *Service) publicationView(ctx context.Context, w *domain.Workflow) (*dom
 	return w, nil
 }
 
-func NewService(repo domain.Repo, grants domain.GrantRepo, tx dal.TxRunner, tl domain.TemplateLookup, publisher domain.Publisher) *Service {
+func NewService(repo domain.Repo, grants domain.GrantRepo, tx shared.TxRunner, tl domain.TemplateLookup, publisher domain.Publisher) *Service {
 	return &Service{repo: repo, grants: grants, tx: tx, templateLookup: tl, publisher: publisher}
 }
 

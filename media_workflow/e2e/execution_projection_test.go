@@ -12,9 +12,9 @@ import (
 	"media_agent/media_workflow/biz/dal"
 	repo "media_agent/media_workflow/biz/dal/repo/job"
 	domain "media_agent/media_workflow/biz/domain/job"
-	service "media_agent/media_workflow/biz/service/job"
 	"media_agent/media_workflow/biz/shared/client"
 	"media_agent/media_workflow/biz/shared/taskref"
+	service "media_agent/media_workflow/biz/workflow/job"
 )
 
 type projectionEngine struct {

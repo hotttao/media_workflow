@@ -13,8 +13,8 @@ import (
 	pb "media_agent/hertz_gen/model/media_workflow/job"
 	"media_agent/hertz_infra/authn/internaljwt"
 	domain "media_agent/media_workflow/biz/domain/job"
-	jobsvc "media_agent/media_workflow/biz/service/job"
 	"media_agent/media_workflow/biz/shared/auth"
+	jobsvc "media_agent/media_workflow/biz/workflow/job"
 )
 
 var Svc *jobsvc.Service
@@ -516,7 +516,7 @@ func ResumeJob(ctx context.Context, c *app.RequestContext) {
 		switch {
 		case errors.Is(err, jobsvc.ErrResumeForbidden):
 			c.String(consts.StatusForbidden, err.Error())
-		case errors.Is(err, jobsvc.ErrResumeConflict):
+		case errors.Is(err, domain.ErrResumeConflict):
 			c.String(consts.StatusConflict, err.Error())
 		default:
 			c.String(consts.StatusBadRequest, err.Error())

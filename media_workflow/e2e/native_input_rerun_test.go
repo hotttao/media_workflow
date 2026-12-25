@@ -21,10 +21,10 @@ import (
 	repo "media_agent/media_workflow/biz/dal/repo/job"
 	domain "media_agent/media_workflow/biz/domain/job"
 	wfdomain "media_agent/media_workflow/biz/domain/workflow"
-	service "media_agent/media_workflow/biz/service/job"
 	"media_agent/media_workflow/biz/workflow/compiler"
 	"media_agent/media_workflow/biz/workflow/conductor"
 	"media_agent/media_workflow/biz/workflow/executable"
+	service "media_agent/media_workflow/biz/workflow/job"
 )
 
 // Native rerun + isolated PostgreSQL, with a transport failure after the real

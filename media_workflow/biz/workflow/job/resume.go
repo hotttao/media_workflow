@@ -22,10 +22,7 @@ import (
 	"media_agent/media_workflow/biz/workflow/executable"
 )
 
-var (
-	ErrResumeForbidden = errors.New("historical Job does not belong to this user or Workspace")
-	ErrResumeConflict  = domain.ErrResumeConflict
-)
+var ErrResumeForbidden = errors.New("historical Job does not belong to this user or Workspace")
 
 type ResumeWorkspaceAccess interface {
 	CanUseWorkflow(ctx context.Context, workspaceID, userID string) (bool, error)
@@ -80,7 +77,7 @@ func (s *Service) Resume(ctx context.Context, cmd ResumeCommand) (*domain.Job, e
 		return job, nil
 	}
 	if job.Status != domain.JobAwaitingResume || job.ResumeGeneration != 0 {
-		return nil, ErrResumeConflict
+		return nil, domain.ErrResumeConflict
 	}
 	compilation, err := s.compilations.GetRegistered(ctx, job.WorkflowID, job.WorkflowVersion)
 	if err != nil {

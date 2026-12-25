@@ -25,9 +25,9 @@ import (
 	"media_agent/media_workflow/biz/dal/model"
 	repo "media_agent/media_workflow/biz/dal/repo/job"
 	domain "media_agent/media_workflow/biz/domain/job"
-	jobservice "media_agent/media_workflow/biz/service/job"
 	"media_agent/media_workflow/biz/workflow/compiler"
 	"media_agent/media_workflow/biz/workflow/conductor"
+	jobservice "media_agent/media_workflow/biz/workflow/job"
 	"media_agent/media_workflow/biz/workflow/review_delivery"
 )
 

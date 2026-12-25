@@ -3,6 +3,7 @@ package finalize_task
 import (
 	"context"
 	"errors"
+	"media_agent/media_workflow/biz/workflow/executable"
 	"strings"
 	"testing"
 
@@ -52,7 +53,7 @@ func reuseFixture(hit bool) (Handler, context.Context, Input, *registrationExecu
 	if hit {
 		input.Candidates = nil
 		input.ReuseResult.EvidenceID, input.ReuseResult.SourceStepRunID = entry.ID, entry.SourceStepRunID
-		input.ReuseResult.Resource = Resource{ID: entry.AssetID, Content: entry.Content, AssetKind: entry.AssetKind}
+		input.ReuseResult.Resource = executable.StepResource{ID: entry.AssetID, Content: entry.Content, AssetKind: entry.AssetKind}
 		engine.item.Tasks = engine.item.Tasks[:1] // No generation or HUMAN exists on hit.
 	} else {
 		engine.item.Tasks[1].Input = map[string]any{"prompt": "final prompt with feedback", "job_id": "job"}

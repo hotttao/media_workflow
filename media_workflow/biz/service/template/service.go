@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"media_agent/media_workflow/biz/dal"
 	capabilitydomain "media_agent/media_workflow/biz/domain/capability"
 	domain "media_agent/media_workflow/biz/domain/template"
 	"media_agent/media_workflow/biz/policy/resource"
@@ -19,14 +18,14 @@ type Service struct {
 	authority    shared.ResourceAuthority
 	repo         domain.Repo
 	grants       domain.GrantRepo
-	tx           dal.TxRunner
+	tx           shared.TxRunner
 	kindLookup   shared.AssetKindLookup
 	capabilities capabilitydomain.Repo
 }
 
 func (s *Service) ConfigureResourceAuthority(a shared.ResourceAuthority) { s.authority = a }
 
-func NewService(repo domain.Repo, grants domain.GrantRepo, tx dal.TxRunner, lookup shared.AssetKindLookup, capabilities capabilitydomain.Repo) *Service {
+func NewService(repo domain.Repo, grants domain.GrantRepo, tx shared.TxRunner, lookup shared.AssetKindLookup, capabilities capabilitydomain.Repo) *Service {
 	return &Service{repo: repo, grants: grants, tx: tx, kindLookup: lookup, capabilities: capabilities}
 }
 

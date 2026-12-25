@@ -3,6 +3,7 @@ package finalize_task
 import (
 	"context"
 	"errors"
+	"media_agent/media_workflow/biz/workflow/executable"
 	"reflect"
 	"strings"
 
@@ -41,43 +42,43 @@ func reuseBoundary(j *domain.Job) domain.ReuseScope {
 	return domain.ReuseScope{OrganizationID: j.OrganizationID, WorkspaceID: j.WorkspaceID, OwnerUserID: j.SubmittedBy, Scope: j.Scope}
 }
 
-func (h Handler) finalizeReuse(ctx context.Context, j *domain.Job, input Input) (Output, error) {
+func (h Handler) finalizeReuse(ctx context.Context, j *domain.Job, input Input) (executable.StepOutput, error) {
 	if h.Evidence == nil || h.ReusableAssets == nil {
-		return Output{}, taskerror.Retryable("finalize_reuse_dependencies_unavailable")
+		return executable.StepOutput{}, taskerror.Retryable("finalize_reuse_dependencies_unavailable")
 	}
 	boundary := reuseBoundary(j)
 	if j.Origin != "native" || !boundary.Valid() || input.ReusePolicy != "reuse_if_available" {
-		return Output{}, taskerror.Permanent("finalize_reuse_boundary_invalid")
+		return executable.StepOutput{}, taskerror.Permanent("finalize_reuse_boundary_invalid")
 	}
 	entries, err := h.Evidence.Find(ctx, boundary, input.ReuseResult.Fingerprint)
 	if err != nil {
-		return Output{}, taskerror.Retryable("finalize_reuse_evidence_unavailable")
+		return executable.StepOutput{}, taskerror.Retryable("finalize_reuse_evidence_unavailable")
 	}
 	for _, entry := range entries {
 		if entry.ID != input.ReuseResult.EvidenceID {
 			continue
 		}
 		if entry.Validate() != nil || entry.Boundary != boundary || entry.Fingerprint != input.ReuseResult.Fingerprint || entry.SourceStepRunID != input.ReuseResult.SourceStepRunID || entry.AssetKind != input.OutputAssetKind {
-			return Output{}, taskerror.Permanent("finalize_reuse_evidence_invalid")
+			return executable.StepOutput{}, taskerror.Permanent("finalize_reuse_evidence_invalid")
 		}
 		verifier := reuse_task.Handler{Assets: h.ReusableAssets, StorageOrigin: h.StorageOrigin, StorageBucket: h.StorageBucket}
 		resource, err := verifier.VerifyEvidence(ctx, entry, *input.FingerprintIdentity)
 		if errors.Is(err, client.ErrReusableAssetNotFound) {
 			// Do not locally replan a branch already chosen by Conductor.
-			return Output{}, taskerror.Permanent("finalize_reuse_source_gone")
+			return executable.StepOutput{}, taskerror.Permanent("finalize_reuse_source_gone")
 		}
 		if err != nil {
-			return Output{}, taskerror.Retryable("finalize_reuse_verification_unavailable")
+			return executable.StepOutput{}, taskerror.Retryable("finalize_reuse_verification_unavailable")
 		}
 		if resource != input.ReuseResult.Resource {
-			return Output{}, taskerror.Permanent("finalize_reuse_resource_conflict")
+			return executable.StepOutput{}, taskerror.Permanent("finalize_reuse_resource_conflict")
 		}
-		return Output{OutputResourceID: resource.ID, OutputResource: resource, ResultSource: "reused", ReusedFromStepRunID: entry.SourceStepRunID, ReuseEvidenceID: entry.ID}, nil
+		return executable.StepOutput{OutputResourceID: resource.ID, OutputResource: resource, ResultSource: "reused", ReusedFromStepRunID: entry.SourceStepRunID, ReuseEvidenceID: entry.ID}, nil
 	}
-	return Output{}, taskerror.Permanent("finalize_reuse_source_gone")
+	return executable.StepOutput{}, taskerror.Permanent("finalize_reuse_source_gone")
 }
 
-func (h Handler) recordGeneration(ctx context.Context, j *domain.Job, step *domain.StepRun, invocation *domain.EngineTask, input Input, output Output, resultKey string) error {
+func (h Handler) recordGeneration(ctx context.Context, j *domain.Job, step *domain.StepRun, invocation *domain.EngineTask, input Input, output executable.StepOutput, resultKey string) error {
 	if h.Evidence == nil {
 		return taskerror.Retryable("finalize_reuse_dependencies_unavailable")
 	}

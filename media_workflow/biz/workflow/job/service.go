@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"media_agent/media_workflow/biz/shared"
 	"sort"
 	"strings"
 	"sync"
@@ -15,7 +16,6 @@ import (
 
 	configpb "media_agent/hertz_gen/config"
 	"media_agent/hertz_infra/authn/internaljwt"
-	"media_agent/media_workflow/biz/dal"
 	capabilitydomain "media_agent/media_workflow/biz/domain/capability"
 	domain "media_agent/media_workflow/biz/domain/job"
 	wfdomain "media_agent/media_workflow/biz/domain/workflow"
@@ -35,7 +35,7 @@ type Service struct {
 	workflowAccess      func(context.Context, string, string, string, string) error
 	jobRepo             domain.JobRepo
 	stepRunRepo         domain.StepRunRepo
-	tx                  dal.TxRunner
+	tx                  shared.TxRunner
 	wfRepo              domain.WorkflowLookup
 	tplLookup           wfdomain.TemplateLookup
 	materials           GeneratedAssetSaver
@@ -56,7 +56,7 @@ type Service struct {
 	submissions         domain.SubmissionRepo
 }
 
-func NewService(jr domain.JobRepo, sr domain.StepRunRepo, tx dal.TxRunner, wfRepo domain.WorkflowLookup, tl wfdomain.TemplateLookup, mc GeneratedAssetSaver, jobCfg *configpb.JobConfig, compilations wfdomain.CompilationRepo, engine domain.WorkflowEngine) *Service {
+func NewService(jr domain.JobRepo, sr domain.StepRunRepo, tx shared.TxRunner, wfRepo domain.WorkflowLookup, tl wfdomain.TemplateLookup, mc GeneratedAssetSaver, jobCfg *configpb.JobConfig, compilations wfdomain.CompilationRepo, engine domain.WorkflowEngine) *Service {
 	return &Service{jobRepo: jr, stepRunRepo: sr, tx: tx, wfRepo: wfRepo, tplLookup: tl, materials: mc, jobCfg: jobCfg, compilations: compilations, engine: engine}
 }
 

@@ -162,7 +162,7 @@ func TestResumeFreezesOnlyPendingVideoAndIsIdempotent(t *testing.T) {
 		t.Fatalf("same resume key after completion was not idempotent: job=%+v err=%v", completed, err)
 	}
 	cmd.IdempotencyKey = "different"
-	if _, err := svc.Resume(context.Background(), cmd); !errors.Is(err, ErrResumeConflict) {
+	if _, err := svc.Resume(context.Background(), cmd); !errors.Is(err, domain.ErrResumeConflict) {
 		t.Fatalf("different resume key was not rejected: %v", err)
 	}
 }

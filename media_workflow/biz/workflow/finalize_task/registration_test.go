@@ -79,7 +79,7 @@ func TestFinalizeUsesNativeRerunSourcesNotLaggingJobInput(t *testing.T) {
 }
 
 func registrationFixture() (Handler, context.Context, Input, *registrationExecution, *registrationAssets) {
-	input := Input{JobID: "job", StepKey: "image", OutputAssetKind: "image", ApprovalPolicy: "when_multiple_candidates", Candidates: []Candidate{{Content: "fixture"}}}
+	input := Input{JobID: "job", StepKey: "image", OutputAssetKind: "image", ApprovalPolicy: "when_multiple_candidates", Candidates: []domain.Candidate{{Content: "fixture"}}}
 	var raw map[string]any
 	_ = decode(input, &raw)
 	execution := &registrationExecution{item: &domain.EngineExecution{WorkflowInstanceID: "engine", Status: "RUNNING", Tasks: []domain.EngineTask{
@@ -138,9 +138,9 @@ func TestFinalizeRejectsStaleOrForeignFactsBeforeRegistration(t *testing.T) {
 			case "pending_generation":
 				execution.item.Tasks[2].Output["iteration"] = 2
 			case "old_candidates":
-				execution.item.Tasks[1].Output["candidates"] = []Candidate{{Content: "old"}}
+				execution.item.Tasks[1].Output["candidates"] = []domain.Candidate{{Content: "old"}}
 			case "old_selected":
-				input.SelectedCandidate = &Candidate{Content: "old"}
+				input.SelectedCandidate = &domain.Candidate{Content: "old"}
 				_ = decode(input, &execution.item.Tasks[0].Input)
 			case "engine_terminated":
 				execution.item.Status = "TERMINATED"
@@ -159,7 +159,7 @@ func TestFinalizeRejectsStaleOrForeignFactsBeforeRegistration(t *testing.T) {
 func TestFinalizeMediaReferenceIsControlledAndSignatureFree(t *testing.T) {
 	for _, raw := range []string{"https://storage.test/media/materials/org/ai_clothing/frame.png?signature=short-lived", "object_path:materials/org/ai_clothing/frame.png", ""} {
 		h, ctx, input, execution, _ := registrationFixture()
-		input.Candidates = []Candidate{{URL: raw}}
+		input.Candidates = []domain.Candidate{{URL: raw}}
 		if raw == "" {
 			input.Candidates[0].ObjectPath = "materials/org/ai_clothing/frame.png"
 		}
@@ -172,7 +172,7 @@ func TestFinalizeMediaReferenceIsControlledAndSignatureFree(t *testing.T) {
 	}
 	for _, raw := range []string{"https://foreign.test/media/materials/org/ai_clothing/a.png", "object_path:materials/other/ai_clothing/a.png", "object_path:materials/org/other/a.png", "object_path:materials/org/ai_clothing/../a.png"} {
 		h, ctx, input, execution, assets := registrationFixture()
-		input.Candidates = []Candidate{{URL: raw}}
+		input.Candidates = []domain.Candidate{{URL: raw}}
 		_ = decode(input, &execution.item.Tasks[0].Input)
 		execution.item.Tasks[1].Output["candidates"] = input.Candidates
 		if _, err := h.Execute(ctx, input); err == nil || len(assets.keys) != 0 {

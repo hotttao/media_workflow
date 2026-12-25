@@ -4,15 +4,12 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+	"media_agent/media_workflow/biz/shared"
 )
-
-type TxRunner interface {
-	RunInTx(ctx context.Context, fn func(ctx context.Context) error) error
-}
 
 type txRunner struct{ db *gorm.DB }
 
-func NewTxRunner(db *gorm.DB) TxRunner {
+func NewTxRunner(db *gorm.DB) shared.TxRunner {
 	if db == nil {
 		return nil
 	}

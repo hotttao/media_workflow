@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"media_agent/media_workflow/biz/shared"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -26,7 +27,7 @@ import (
 	"media_agent/media_workflow/biz/workflow/publication"
 )
 
-type publicationRollbackTx struct{ base dal.TxRunner }
+type publicationRollbackTx struct{ base shared.TxRunner }
 
 func (t publicationRollbackTx) RunInTx(ctx context.Context, fn func(context.Context) error) error {
 	return t.base.RunInTx(ctx, func(tx context.Context) error {
