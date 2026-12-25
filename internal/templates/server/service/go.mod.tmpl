@@ -1,0 +1,13 @@
+module media_infra/{{.Module}}
+
+go 1.23
+
+require (
+	github.com/cloudwego/hertz v0.10.5
+	media_infra/internal v0.0.0
+	media_infra/internal/hertz_gen v0.0.0
+)
+
+replace media_infra/internal => ../internal
+
+replace media_infra/internal/hertz_gen => ../internal/hertz_gen

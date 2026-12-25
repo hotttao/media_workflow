@@ -1,0 +1,24 @@
+package main
+
+import (
+	"log"
+
+	"github.com/cloudwego/hertz/pkg/app/server"
+	"media_infra/{{.Module}}/biz/router"
+	"media_infra/internal/hertz_infra/serverhertz"
+)
+
+func main() {
+	if err := serverhertz.Run(":{{.Port}}", newServer); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func newServer(addr string) *server.Hertz {
+	h := server.Default(server.WithHostPorts(addr))
+	{{- if .FromIDL}}
+	h.GET("/health", serverhertz.Health)
+	{{- end}}
+	router.GeneratedRegister(h)
+	return h
+}

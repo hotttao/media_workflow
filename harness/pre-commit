@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Check a checkout of the Git index, including changes across projects."""
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def git(*args, data=None):
+    return subprocess.check_output(["git", *args], input=data)
+
+
+def check_module(tree, module):
+    def run(*cmd):
+        subprocess.run(cmd, cwd=tree / module, check=True)
+
+    print(f"pre-commit: {module}", flush=True)
+    # A clean checkout has the generation module but no generated packages yet.
+    if module == Path("internal/hertz_gen") and not any((tree / module).rglob("*.go")):
+        run("go", "list", "-m")
+        return
+    if (tree / module / "biz").is_dir():
+        tools = tree / "harness/tools"
+        run("go", "run", tools / "archcheck/main.go")
+        options = [] if shutil.which("deadcode") else ["-skip-deadcode"]
+        run("go", "run", tools / "deadcheck/main.go", *options)
+    if shutil.which("staticcheck"):
+        run("staticcheck", "./...")
+    run("go", "test", "./...")
+
+
+def is_template(path):
+    return path.parts[:2] == ("internal", "templates")
+
+
+def check(tree, paths):
+    # Include imports and module replacements from the index, never from the worktree.
+    git("checkout-index", "--all", f"--prefix={tree}/")
+    modules, go_files, projects = set(), [], {}
+    if any(map(is_template, paths)):
+        modules.add(Path("harness"))
+    for path in paths:
+        file = tree / path
+        if path.suffix == ".go" or path.name in {"go.mod", "go.sum"}:
+            for parent in path.parents:
+                if (tree / parent / "go.mod").is_file():
+                    modules.add(parent)
+                    break
+        if not file.is_file() or file.is_symlink():
+            continue
+        if path.suffix == ".go":
+            go_files.append(path)
+        elif path.suffix == ".py":
+            compile(file.read_bytes(), str(path), "exec")
+        elif is_frontend(path):
+            project = Path(path.parts[0])
+            if (tree / project / "biome.json").is_file():
+                projects.setdefault(project, []).append(path)
+
+    files = go_files + [p for paths in projects.values() for p in paths]
+    before = {p: (tree / p).read_bytes() for p in files}
+    if go_files:
+        subprocess.run(["gofmt", "-w", *go_files], cwd=tree, check=True)
+    for project, paths in projects.items():
+        biome = Path.cwd() / project / "node_modules/.bin/biome"
+        if not biome.is_file():
+            install = "make web-install" if project == Path("web") else f"npm --prefix {project} ci"
+            sys.exit(f"请先运行 {install} 安装 Biome")
+        files = [p.relative_to(project) for p in paths]
+        subprocess.run([biome, "check", "--write", "--no-errors-on-unmatched", *files],
+                       cwd=tree / project, check=True)
+    for module in sorted(modules):
+        check_module(tree, module)
+
+    # Re-stage only formatter output. Never add worktree content from a partial edit.
+    changed = {p: (tree / p).read_bytes() for p, old in before.items()
+               if (tree / p).read_bytes() != old}
+    for path in changed:
+        if path.is_symlink() or not path.is_file() or path.read_bytes() != before[path]:
+            sys.exit(f"{path} 有未暂存改动且暂存版本需要格式化，请格式化后重新选择要提交的改动。")
+    for path, content in changed.items():
+        mode = git("ls-files", "--stage", "--", path).split()[0]
+        blob = git("hash-object", "-w", "--stdin", data=content).strip()
+        git("update-index", "--cacheinfo", mode, blob, path)
+        path.write_bytes(content)
+
+
+def is_frontend(path):
+    return (len(path.parts) > 1 and path.suffix in {".js", ".jsx", ".mjs", ".ts", ".tsx", ".json"}
+            and path.name != "package-lock.json")
+
+
+if __name__ == "__main__":
+    try:
+        names = git("diff", "--cached", "--name-only", "--no-renames", "-z")
+        staged = [Path(os.fsdecode(p)) for p in names.split(b"\0") if p]
+        if any(p.suffix in {".go", ".py"} or p.name in {"go.mod", "go.sum"} or is_frontend(p) or is_template(p)
+               for p in staged):
+            with tempfile.TemporaryDirectory(prefix="media-infra-hook-") as tmp:
+                check(Path(tmp), staged)
+    except (OSError, subprocess.CalledProcessError, SyntaxError) as error:
+        sys.exit(str(error))

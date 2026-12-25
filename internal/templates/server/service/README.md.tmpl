@@ -1,0 +1,20 @@
+# {{.App}}
+
+在仓库根目录执行以下命令。
+
+```sh
+go -C {{.Module}} run .
+```
+
+默认监听 `:{{.Port}}`，可用 `SERVER_ADDR` 覆盖。在另一个终端运行 `curl http://127.0.0.1:{{.Port}}/health` 检查服务。
+
+## 容器运行
+
+```sh
+make build {{.Module}}
+make up {{.Module}}
+make smoke {{.Module}}
+make down {{.Module}}
+```
+
+[接口定义](../idl/{{.Module}}/) 与 [镜像定义](../{{.Dockerfile}}) 由脚手架初始化。新增业务接口时，按[仓库规范](../harness/contributing/repository.md)运行 `make hz-gen {{.Module}}`，同步生成模型、客户端和路由。

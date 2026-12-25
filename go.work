@@ -1,0 +1,11 @@
+go 1.26.3
+
+use (
+	./harness
+	./hertz_gen
+	./hertz_infra
+	./media-cli
+	./media_materials
+	./media_worker
+	./media_workflow
+)

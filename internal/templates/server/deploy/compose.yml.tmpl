@@ -1,0 +1,11 @@
+name: {{.App}}-local
+services:
+  {{.Module}}:
+    image: {{.Image}}:${TAG:-local}
+    build:
+      context: ../..
+      dockerfile: {{.Dockerfile}}
+      args:
+        - GO_IMAGE
+    ports:
+      - "127.0.0.1:{{.Port}}:{{.Port}}"

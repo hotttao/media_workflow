@@ -1,0 +1,15 @@
+package health
+
+import (
+	"context"
+
+	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/cloudwego/hertz/pkg/protocol/consts"
+	"media_infra/internal/hertz_gen/model/{{.Module}}/health"
+)
+
+// Health reports whether the HTTP server is ready.
+// @router /health [GET]
+func Health(_ context.Context, c *app.RequestContext) {
+	c.JSON(consts.StatusOK, &health.HealthResponse{Status: "ok"})
+}

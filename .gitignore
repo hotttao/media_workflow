@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.local.json
+.cookies/
+.worker-state/
+node_modules/
+__pycache__/
+*.pyc
+*.test
+/logs/
+/data/

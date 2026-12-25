@@ -1,0 +1,15 @@
+ARG GO_IMAGE=media-infra-go-base:local
+FROM ${GO_IMAGE} AS build
+WORKDIR /src
+COPY internal/ internal/
+COPY {{.Module}}/ {{.Module}}/
+WORKDIR /src/{{.Module}}
+RUN --network=none go build -mod=readonly -trimpath -o /out/service .
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /out/service /service
+USER 65532:65532
+EXPOSE {{.Port}}
+HEALTHCHECK --interval=5s --start-period=5s --timeout=3s CMD ["/service", "-healthcheck"]
+ENTRYPOINT ["/service"]
