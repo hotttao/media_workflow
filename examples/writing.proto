@@ -1,0 +1,16 @@
+syntax = "proto3";
+package writing;
+
+message Brief {
+  optional string topic = 1;
+  optional string language = 2;
+}
+message DraftRequest {
+  optional string prompt = 10;
+  optional string locale = 20;
+}
+message DraftResponse { optional string body = 1; }
+message Draft { optional string text = 1; }
+message SummaryRequest { optional string source = 3; }
+message SummaryResponse { optional string abstract_text = 1; }
+message Summary { optional string text = 1; }
