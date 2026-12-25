@@ -1,0 +1,44 @@
+# Media Workflow
+
+[设计评审](docs/spec/0001_resource-workflow.md) · [服务地图](docs/ddd/CONTEXT-MAP.md) · [五个领域](docs/ddd/media_workflow/BOUNDARY.md) · [旧代码来源](docs/diff/media_workflow/migration.md)
+
+目标是让用户和 Agent 通过声明组合可重复执行的流程。应用提供类型，能力定义调用契约，生成方式连接两者，Job 记录实际输入、调用和产物。素材系统按 ID 消费。新设计没有旧版兼容目标。
+
+## 先看一条链路
+
+[登记](docs/ddd/media_workflow/workflow/0003-registration/registration.md) → [发布](docs/ddd/media_workflow/workflow/0001-publication/publication.md) → [执行](docs/ddd/media_workflow/workflow/0002-execution/execution.md) → [产物和消费](docs/ddd/workflow/0001-resource_delivery/resource_delivery.md)
+
+[评审稿](docs/spec/0001_resource-workflow.md)用“简报 → 初稿 → 摘要”演示双向字段绑定。下面的**本地试算原型**仅投影请求内提供的消息，使用示例输出代替模型生成。它没有注册存储、用户身份、Job、供应商或 S3 权限。请使用非敏感样例。新模型其余流程尚待评审和实现。
+
+从仓库根目录执行，使用 Go 1.26.3、支持 proto3 optional 的 protoc 和 Python 3。两个终端分别运行下面的命令。
+
+```sh
+go run ./media_workflow/cmd/binding_preview
+```
+
+```sh
+python3 deploy/scripts/0001_tests/0001_binding_preview.py
+```
+
+脚本将 [writing.proto](examples/writing.proto) 编译为描述符，通过 `POST /mcp` 完成握手、发现和 `preview_workflow_bindings` 调用。测试 `Brief.#1 → DraftRequest.#10` 及其余三个投影，检查混合结果、重复 ID、空批和空映射。服务默认监听 `127.0.0.1:18092`。只支持单个无 import 的 proto3 文件、显式 optional 的平面标量和完整目标赋值，单批 1 到 8 项。约束见[输入 Schema](media_workflow/biz/handler/binding_preview/input.json)。
+
+[ServiceSpec](deploy/0001_platform/0001_service.yaml) 已通过平台 `servicespec.Parse` 校验。示例域名尚未发布。生产接入还需要真实 HTTPS 端点、业务身份、服务发布授权和工作区绑定。只有声明的试算工具可在本地调用，未切换平台目录或任何真实工作区。
+
+## 迁移基线和验证
+
+| 位置 | 说明 |
+|---|---|
+| `1094dba` | 旧 Workflow、Worker、UI、S3 相关代码和测试的原样快照。`git diff --stat 1094dba..HEAD` 查看后续变化 |
+| [media_workflow](media_workflow/) | 根进程仍是迁入的旧业务。`cmd/binding_preview` 是独立新入口，不依赖旧服务配置 |
+| [internal/objectstorage](internal/objectstorage/) | 从旧素材模块提取的 S3 适配器。已用临时 SeaweedFS 检查条件写、冲突、预签名读写 |
+| [media_worker](media_worker/) · [media_materials](media_materials/) | 供迁移对照。以临时 PostgreSQL、Conductor 和 SeaweedFS 验证过[两项内部执行与结果复用测试](media_workflow/e2e/result_reuse_roundtrip_test.go) |
+| [ui_workflow](ui_workflow/) | 迁入的独立站点和插件，依赖原平台及素材接口，未接入新模型。使用锁定依赖验证了两个构建目标和 148 个单元测试 |
+| [Harness](harness/contributing/architecture.md) | `git config --local core.hooksPath harness` 启用暂存区校验。上游文档中的平台路径参见同级 media_infra 仓库 |
+
+```sh
+go test ./harness/... ./hertz_gen/... ./hertz_infra/... ./internal/objectstorage/... ./media-cli/... ./media_materials/... ./media_worker/... ./media_workflow/...
+go test -race ./media_workflow/biz/policy/binding/... ./internal/objectstorage/...
+python3 -IB -m unittest discover -s media_worker/tools -p 'test_*.py'
+```
+
+默认 Go 测试会跳过需要外部设施的场景。S3 真实检查仅面向隔离测试桶，需设置 `MEDIA_STORAGE_E2E=1`、`MEDIA_STORAGE_ENDPOINT`、`MEDIA_STORAGE_BUCKET`、`MEDIA_STORAGE_REGION`、`MEDIA_STORAGE_ACCESS_KEY` 和 `MEDIA_STORAGE_SECRET_KEY` 后运行 `go test -count=1 ./internal/objectstorage/...`。旧全栈项目的单服务 README、Compose 和 Makefile 是来源快照，不能据此推断整套旧平台已经部署。
