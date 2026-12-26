@@ -1,14 +1,23 @@
 # Media Workflow
 
-[设计评审](docs/spec/0001_resource-workflow.md) · [服务地图](docs/ddd/CONTEXT-MAP.md) · [五个领域](docs/ddd/media_workflow/BOUNDARY.md) · [旧代码来源](docs/diff/media_workflow/migration.md)
+[设计评审](docs/spec/0001_resource-workflow.md) · [服务地图](docs/ddd/CONTEXT-MAP.md) · [五个领域](docs/ddd/workflow/BOUNDARY.md) · [旧代码来源](docs/diff/media_workflow/migration.md)
 
 目标是让用户发布资源类型和 Worker 节点，让 Agent 通过 MCP 与用户共同编辑一张画布。执行端可以是远端 Web API，也可以在用户本机拉取任务。media-workflow 只负责资源、编排、调度与存储。新设计没有旧版兼容目标。
 
-[ComfyUI 后端阅读笔记](docs/human/0001_resource-workflow/0003_agent-nodes.md) · [Agent 构图示例](docs/spec/0001_resource-workflow.md#32-agent-如何编辑画布) · [执行端边界](docs/ddd/media_worker/BOUNDARY.md)
+[ComfyUI 后端阅读笔记](docs/human/0001_resource-workflow/0003_agent-nodes.md) · [Agent 构图示例](docs/spec/0001_resource-workflow.md#32-agent-如何编辑画布) · [执行端边界](docs/ddd/worker/BOUNDARY.md)
+
+## 子服务与术语
+
+| 目录 | 职责 |
+|---|---|
+| [workflow](media_workflow/) | 维护资源声明、节点、流程和作业，核验产物及其来源 |
+| [worker](media_worker/) | 执行获授权的节点，处理供应商调用和本地任务 |
+
+**资产管理是 [media-agent 的子域](docs/ddd/assets/BOUNDARY.md)。** 本仓库的 [旧资产代码](media_materials/) 只作旧版迁移样本，保留在 Go 工作区是为了跑旧版联调测试。运营人员在资产库选商品，流程通过资源 ID 读取本次选用的输入。本机 worker 主动领取任务，独立管理适配器的 Compose 服务名为 `worker-mcp`。平台目录的服务 ID 仍为 `media-workflow`。新系统从空库验收，无需启动旧服务或导入历史数据。[基线记录](docs/diff/media_workflow/migration.md)只说明样本来源。
 
 ## 先看一条链路
 
-[登记](docs/ddd/media_workflow/workflow/0003-registration/registration.md) → [构图](docs/ddd/media_workflow/workflow/0004-authoring/authoring.md) → [发布](docs/ddd/media_workflow/workflow/0001-publication/publication.md) → [执行](docs/ddd/media_workflow/workflow/0002-execution/execution.md) → [产物和消费](docs/ddd/workflow/0001-resource_delivery/resource_delivery.md)
+[登记](docs/ddd/workflow/workflow/0003-registration/registration.md) → [构图](docs/ddd/workflow/workflow/0004-authoring/authoring.md) → [发布](docs/ddd/workflow/workflow/0001-publication/publication.md) → [执行](docs/ddd/workflow/workflow/0002-execution/execution.md) → [产物和消费](docs/ddd/workflow/0001-resource_delivery/resource_delivery.md)
 
 [评审稿](docs/spec/0001_resource-workflow.md)用“简报 → 初稿 → 摘要”演示双向字段绑定。下面的**本地试算原型**仅投影请求内提供的消息，使用示例输出代替模型生成。它没有注册存储、用户身份、Job、供应商或 S3 权限。请使用非敏感样例。新模型其余流程尚待评审和实现。
 
