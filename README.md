@@ -2,11 +2,13 @@
 
 [设计评审](docs/spec/0001_resource-workflow.md) · [服务地图](docs/ddd/CONTEXT-MAP.md) · [五个领域](docs/ddd/media_workflow/BOUNDARY.md) · [旧代码来源](docs/diff/media_workflow/migration.md)
 
-目标是让用户和 Agent 通过声明组合可重复执行的流程。应用提供类型，能力定义调用契约，生成方式连接两者，Job 记录实际输入、调用和产物。素材系统按 ID 消费。新设计没有旧版兼容目标。
+目标是让用户发布资源类型和 Worker 节点，让 Agent 通过 MCP 与用户共同编辑一张画布。执行端可以是远端 Web API，也可以在用户本机拉取任务。media-workflow 只负责资源、编排、调度与存储。新设计没有旧版兼容目标。
+
+[ComfyUI 后端阅读笔记](docs/human/0001_resource-workflow/0003_agent-nodes.md) · [Agent 构图示例](docs/spec/0001_resource-workflow.md#32-agent-如何编辑画布) · [执行端边界](docs/ddd/media_worker/BOUNDARY.md)
 
 ## 先看一条链路
 
-[登记](docs/ddd/media_workflow/workflow/0003-registration/registration.md) → [发布](docs/ddd/media_workflow/workflow/0001-publication/publication.md) → [执行](docs/ddd/media_workflow/workflow/0002-execution/execution.md) → [产物和消费](docs/ddd/workflow/0001-resource_delivery/resource_delivery.md)
+[登记](docs/ddd/media_workflow/workflow/0003-registration/registration.md) → [构图](docs/ddd/media_workflow/workflow/0004-authoring/authoring.md) → [发布](docs/ddd/media_workflow/workflow/0001-publication/publication.md) → [执行](docs/ddd/media_workflow/workflow/0002-execution/execution.md) → [产物和消费](docs/ddd/workflow/0001-resource_delivery/resource_delivery.md)
 
 [评审稿](docs/spec/0001_resource-workflow.md)用“简报 → 初稿 → 摘要”演示双向字段绑定。下面的**本地试算原型**仅投影请求内提供的消息，使用示例输出代替模型生成。它没有注册存储、用户身份、Job、供应商或 S3 权限。请使用非敏感样例。新模型其余流程尚待评审和实现。
 

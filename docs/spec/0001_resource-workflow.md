@@ -2,7 +2,9 @@
 
 **评审稿**　2026-12-26 · [需求](../human/0001_resource-workflow/0002_flow-abs.md) · [服务地图](../ddd/CONTEXT-MAP.md) · [迁移与取证](../diff/media_workflow/migration.md)
 
-**已确认**　采用全新设计。资源 IDL 使用 Protobuf 字段号与动态描述符。保留第一份导入提交供比较。旧接口、数据库、数据、Worker 协议及 UI 无兼容要求。下述领域拆分和业务规则为建议。文中 ID、方法名与记录为设计示例，实际可运行范围见[仓库首页](../../README.md)。
+**已确认**　采用全新设计。资源 IDL 使用 Protobuf 字段号与动态描述符。保留第一份导入提交供比较。旧接口、数据库、数据、Worker 协议及 UI 无兼容要求。目标是面向 Agent 的插件式工作流。用户可自定义资源、发布 Worker 节点，Agent 通过 MCP 编辑画布。执行端通过 Web API 接入，也能由用户在本地拉取任务。下述领域拆分和业务规则为建议。文中 ID、方法名与记录为设计示例，实际可运行范围见[仓库首页](../../README.md)。
+
+**本轮评审**　[源码依据](../human/0001_resource-workflow/0003_agent-nodes.md) · [发布节点](#31-用户如何发布-worker-节点) · [Agent 构图示例](#32-agent-如何编辑画布) · [远端与本机执行](#33-同一节点怎样交给-web-api-或本机执行)
 
 ## 1. 建议首先确定的边界
 
@@ -13,7 +15,7 @@
 | 类型身份 `definition_id` | `brief` | Workflow 在首次登记时返回，使用方保存本地映射 |
 | 精确结构 `definition_id + version` | `brief@1` | Workflow 校验描述符并冻结，版本只在该声明内有意义 |
 | 具体实例 `resource_id` | `r17` | Workflow 验收内容后可读。每次新生成可有不同 ID |
-| 发布身份 `workflow_id + version` | `write@3` | 定义方选定全部依赖，服务保存并核验计划 |
+| 发布身份 `workflow_id + version` | `brief-to-summary@1` | 定义方选定全部依赖，服务保存并核验计划 |
 | 运行身份 `job_id` | `j8` | 一次运行的稳定查询入口，关联输入、选择和结果 |
 
 **关键判断**　同一张图能由 GPT 生图、用户自定义 Worker 或外部导入获得。把生成方式写进类型本身会将执行策略变动变成类型变动。建议以 Recipe 维护“某个输出结构可怎样生成”。资源详情页按输出声明反查可选 Recipe。用户可以在同一次操作中声明资源和生成方式，返回各自 ID 和逐项状态。没有生成方式的资源仍能导入。
@@ -53,14 +55,14 @@ recipes:
 workflow:
   inputs: {brief: brief@1}
   nodes:
-    - {id: compose, recipe: write@1, bind: {brief: input.brief}}
-    - {id: shorten, recipe: summarize@1, bind: {document: compose.document}}
+    - {id: compose, node_ref: write@1, binding_ref: writing-api, bind: {brief: input.brief}}
+    - {id: shorten, node_ref: summarize@1, binding_ref: my-laptop, bind: {document: compose.document}}
   outputs: {summary: shorten.result}
 ```
 
 1. 使用方分别登记输入、中间、输出类型。执行者登记能力契约，管理员授予执行范围。Agent 查询可用类型和生成方式，只组合有权使用的节点。
 2. 编辑器把可读路径编译成根类型与一串字段号。`input.brief`、`compose.document` 是图内稳定端口键，显示名独立。发布前解析所有引用，拒绝隐式选最新版、悬空端口、环、类型或基数不匹配、未赋值必需项和冲突赋值。示例没有歧义地选定两个 Recipe。
-3. 提交 `write@3(brief=r17)`。执行时检查 r17 的空间、状态、类型及版本。按固定描述符读出 #1 和 #2，向能力请求 #10、#20 写值。Worker 只收到 `{"prompt":"春季展览","locale":"zh"}` 对应的类型化内容和交付上下文，不需要理解简报或素材。
+3. 提交 `brief-to-summary@1(brief=r17)`。执行时检查 r17 的空间、状态、类型及版本。按固定描述符读出 #1 和 #2，向能力请求 #10、#20 写值。Worker 只收到 `{"prompt":"春季展览","locale":"zh"}` 对应的类型化内容和交付上下文，不需要理解简报或素材。
 4. 验收 `DraftResponse.#1`，投影到 `Draft.#1`，登记 r18。下游读 r18 的 #1 赋给 `SummaryRequest.#3`。最终 r19 的 #1 来自 `SummaryResponse.#1`。只对外返回 `summary=r19`，有权限时可沿 `r19 ← j8/shorten ← r18 ← j8/compose ← r17` 回溯。
 5. 换成素材场景时，`ShotBrief + ReferenceImage → FirstFrame → Video` 复用同一过程。图片字段用受控附件引用，交付时临时换取只读权限。GPT、豆包只是能力实现。素材的商品关联、标签、检索和发布记录均留在素材服务。
 
@@ -76,6 +78,76 @@ workflow:
 
 **选型依据**　[Avro 规范](https://avro.apache.org/docs/1.12.0/specification/)采用字段名与可选别名解析。稳定数字路径需要另设身份映射。[Protobuf 字段号](https://protobuf.dev/programming-guides/proto3/#assigning-field-numbers)与 [Go dynamicpb](https://pkg.go.dev/google.golang.org/protobuf/types/dynamicpb)符合已选方案。[ProtoJSON 的名称语义](https://protobuf.dev/programming-guides/json/)决定了 JSON 键只适合作为输入输出表示。
 
+### 3.1 用户如何发布 Worker 节点
+
+借用 [ComfyUI 后端的节点发现、图表示与输出校验](../human/0001_resource-workflow/0003_agent-nodes.md)。把插件的安装动作简化成发布声明和授权执行。一个工作区可以只有用户自建节点，Workflow 无需安装任何模型、Python 扩展或厂商 SDK。
+
+| 谁在做什么 | 写入的事实 | 写入后能做什么 |
+|---|---|---|
+| 用户声明自己的 `Brief`，导入一份内容 | ResourceDefinition 与版本，另有通过验收的 Resource `r17` | 可用 `brief@1` 设计任意流程，也可在运行时选择 `r17`。分享类型不会分享内容 |
+| 作者发布“写初稿” | 一份节点声明含名称、用途、具名资源端口、能力签名或引用、参数约束、双向映射和副作用说明 | 目录展示 `write@1`。对应上例的 `recipes.write@1` 和 `draft-text@2`。若单端口与消息完全相同，可以自动生成同字段映射 |
+| 执行者配置运行环境，工作区授权 | 精确节点版本、执行主体、方式与受控目标组成 WorkerBinding | `writing-api` 可执行 `write@1`。同一服务可实现多个节点。同一节点也可提供多个独立绑定 |
+| Agent 把节点放进图 | `compose` 是图内实例键，`write@1` 是类型，`writing-api` 是绑定 | 可重复放置同类型节点，分别连线。改显示名和位置不改变调用 |
+
+**节点类型只有一份定义。** WorkerNode 是已发布 Recipe 面向 UI 和 Agent 的视图，类型标识直接用 `recipe_id@version`。Capability 定义 Worker 接收和返回的消息。Recipe 解决资源怎样转为这些消息。作者可一次提交，服务按依赖顺序登记并返回逐项状态。使用者可以先选节点，发布流程前再指定获准的绑定。
+
+举例说，用户想把“摘要”分享给同事。用户发布 `summarize@1` 后，同事能据此接好输入和输出。若发布者只分享了契约，同事就需要自己接入实现，或申请使用发布者提供的执行服务。分享节点不会开放 `my-laptop`。
+
+`ServiceSpec` 让平台发现 Workflow 服务。用户发布一个节点只更新该服务内的目录。目录返回可见的端口、参数、用途、执行方式和就绪状态，隐藏 URL、密钥和未授权绑定。能发现节点、能使用执行配额、能把输入交给对应执行主体是三项独立判断。插件描述和返回内容均当作数据处理，不授予 Agent 工具权限。
+
+### 3.2 Agent 如何编辑画布
+
+假设用户说“把我的简报写成初稿，再在我的电脑上生成摘要，先让我看流程”。Agent 先从用户选中的 `r17` 读取类型标识 `brief@1`。查询 `summary@1` 的生成方式，看到 `summarize@1` 需要 `draft@1`，再查到 `write@1` 可以消费已有的 `brief@1`。搜索按输出类型反查，按可用输入和授权过滤，限制深度并记录已访问类型。存在多种可行路径时返回备选及差异，不在运行时改选。
+
+下面是上例的 MCP `tools/call` 参数。图中每个输入的 `bind` 就是连线来源。`input` 为保留的流程入口，图内键和端口键不可含点。此时还没有读取 `r17` 的内容，也没有调用写作服务。
+
+```json
+{
+  "name": "apply_workflow_patch",
+  "arguments": {
+    "request_key": "create-brief-summary-1",
+    "base_revision": 0,
+    "ops": [
+      {"op": "put_input", "key": "brief", "type_ref": "brief@1"},
+      {"op": "put_node", "key": "compose", "node_ref": "write@1",
+       "binding_ref": "writing-api", "bind": {"brief": "input.brief"}},
+      {"op": "put_node", "key": "shorten", "node_ref": "summarize@1",
+       "binding_ref": "my-laptop", "bind": {"document": "compose.document"}},
+      {"op": "put_output", "key": "summary", "from": "shorten.result"}
+    ]
+  }
+}
+```
+
+首次创建省略 `workflow_id`，返回 `workflow_id=brief-to-summary`、`revision=1`、画布链接、变更键和诊断。用户打开即可见 `简报 → 写初稿（Web API） → 摘要（本机） → 摘要资源`。到这里就停，用户只要求看图。后续编辑必须指明流程和当前修订。`put` 完整替换对应键的对象，删除与重连可在同一批完成。服务验证整批应用后的图。
+
+| 调用意图 | 拟议工具 | 权限和副作用 |
+|---|---|---|
+| 确认输入 | `list_resources` | 只读可见实例的身份、类型版本和就绪状态，不默认获取文件或消息内容 |
+| 找节点 | `list_workflow_nodes` | 按输入、目标输出、执行方式分页。可见但尚未绑定的节点标明原因 |
+| 读图和改图 | `get_workflows`、`apply_workflow_patch` | 前者读授权快照，后者只修改草稿。与画布共用编辑用例 |
+| 检查与发布 | `validate_workflows`、`publish_workflows` | 校验只读，发布需另有权限且固定修订。发布不会产生一次执行 |
+| 运行与跟踪 | `submit_jobs`、`get_jobs` | 提交要有运行、数据交付和绑定使用权，传已发布版本及实例 ID。按 Job 查询输出和进度 |
+
+**Agent 如何改错。** 若误接 `shorten.document ← input.brief`，返回 `PORT_TYPE_MISMATCH`、操作索引 2、目标 `shorten.document`、期望 `draft@1`、实际 `brief@1`、受影响输出 `summary`。整批无写入。Agent 可用新请求键将来源修为 `compose.document` 后重试。未连接的必填端口则允许先存草稿，标出待补位置。发布检查所有输出，拒绝部分有效、环、游离节点及未授权绑定。
+
+**人和 Agent 如何协作。** 服务端只保存一份语义图。画布通过修订通知重读，自动排布新增节点，保留用户已摆好的位置。拖动只改 `layout_revision`。双方同时接线时按 `revision` 条件写，冲突方重读再生成补丁。运行状态按 Job、计划版本和节点键叠加在对应快照上。关闭浏览器不影响构图与执行。详见[构图时序](../ddd/media_workflow/workflow/0004-authoring/authoring.md)。
+
+现有 `preview_workflow_bindings` 只接受无状态样例，无法承担持久化、发布或付费调用。拟议工具按[仓库 MCP 规范](../../harness/contributing/mcp.md)分开授权。单图补丁共享一个修订和事务，建议每次 1 至 64 个操作，拒绝重复写同一目标、空批及超限。其余独立目标按 `ids` 或 `items` 批量授权、按序返回逐项结果。查询列表单独按条件分页。编辑键在草稿存续期间有效，超时先按原键查证。
+
+### 3.3 同一节点怎样交给 Web API 或本机执行
+
+`compose` 与 `shorten` 均由 Conductor 判断依赖是否就绪。只有 Workflow 网关与调度后端交互，向获准的执行者交付同一逻辑调用，隐藏整张图和其他节点的数据。
+
+| 交付方式 | 谁发起 Web 请求 | 执行与交付 |
+|---|---|---|
+| `web_api` | 受信转发器拉取任务，按绑定向服务发起 `POST /execute` | 发送节点版本、调用 ID、截止时间、类型化请求和必要的临时附件授权。`200` 返回类型化结果。长任务可约定 `202` 返回操作 ID，转发器只在同一已授权服务上查证和请求取消，另向 Workflow 续租 |
+| `local_pull` | 用户进程向 Worker Web API 主动发起 `poll → heartbeat → complete / fail` | 本机函数或私有 HTTP 服务处理同一请求。无需暴露入站端口，也不发放 Conductor 凭据。本机离线时显示等待，超出计划期限报告不可用 |
+
+同一节点版本可分别绑定远端和本机实现，切换只改绑定再发布。工作区决定可用执行主体，Agent 只能提交绑定 ID，不能填写任意 URL 或凭证。已选本机离线或撤权时，禁止静默转发到云端。第三方鉴权、模型加载、供应商轮询和错误转换由插件作者实现。
+
+每轮生成使用稳定 `invocation_id` 作为执行端幂等键。重投分配新 `dispatch_id`，只接受当前租约的首次有效回执。同次交付确认丢失时重送原回执。外部副作用不明先按调用 ID 查证，不能查证且不保证幂等时暂停自动重试。主动重生才开启新轮。文件只写本次获准的暂存位置，选定候选后由 Workflow 核验、登记 S3 资源，再交给下游。详见[执行时序](../ddd/media_workflow/workflow/0002-execution/execution.md)。
+
 ## 4. 对外契约与调用方
 
 以下为拟议操作，未登记为生产接口。每个写操作接受客户端稳定请求键，按已验证的空间、主体和操作去重。同键异内容拒绝。同类独立对象按 `items[]` 处理，保留原序、逐项授权和错误码。整张图作为一个校验和发布单位。
@@ -85,7 +157,9 @@ workflow:
 | 登记或查找类型 | 命名空间、根消息、描述符、规则 | 类型 ID、版本、摘要 / 引用缺失或非法 |
 | 登记能力和生成方式 | 能力签名、执行要求，或端口与双向表达式 | 固定版本、逐路径诊断 / 越权、未知字段、类型错误 |
 | 导入资源 | 类型版本、内容、附件上传 ID、导入键 | 实例 ID 与 pending 或 ready / 内容不符 |
-| 校验、发布图 | 图、草稿修订、发布键 | 诊断或版本和状态 / 修订冲突 |
+| 发布节点、授权执行 | 节点声明及范围，另行指定主体、节点版本和受控连接或执行池 | 节点引用、绑定 ID / 无权发布或授权 |
+| 编辑草稿 | 可选流程 ID、预期修订、操作列表和请求键 | 流程 ID、画布链接、修订及诊断 / 冲突、非法连线 |
+| 校验、发布图 | 流程 ID、草稿修订、发布键 | 诊断或版本和状态 / 修订冲突 |
 | 提交、查询、取消 | 计划版本、具名实例、请求键，后续按 Job ID | Job、节点进度、输出 / 不可用、不可读、冲突 |
 | 审批或重生 | 节点、轮次、选择、决定键 | 选择记录或下一轮 / 旧轮次 |
 | Worker 领取、续租、交付 | 独立执行凭证、绑定、派发与代次、结果摘要 | 受限请求、租约或交付确认 / 撤权、过期、冲突 |
@@ -103,9 +177,12 @@ workflow:
 | Recipe 独立且精确引用 | 可替换生成方式、允许纯导入 | 类型内联默认方式更短，却需要解决循环引用和隐式选路 | 同一输出注册两种能力，未选明确版本拒绝发布 |
 | 编译时固定，运行时复查权限 | 防止声明漂移和撤权后继续读取 | 要保存精确快照，不能自动切换新版本 | 发布后改草稿、撤权，分别验证结果 |
 | 受控暂存和正式对象分离 | 外部执行者没有正式写权限 | 需要额外复制、核验和回收 | 伪造元数据、重复 PUT、迟到提交均不能覆盖产物 |
+| 固定 MCP 工具和可查询节点目录 | 用户上架节点后 Agent 就能发现 | 每节点一个工具便于直接调用，但工具清单会不断扩大，直接执行也要另外校验 | 无需重新发布服务即可找到新节点，未获授权者不能执行 |
+| 保存语义图与独立布局 | 无浏览器可编辑，拖动不使计划失效 | 比整图覆盖多一套修订管理 | 两端改线冲突，用户拖动时 Agent 新增节点成功 |
+| 绑定决定交付方式 | 同一张图可混用 Web API 与本地 Worker | 额外维护连接、租约与离线状态 | 本机断开不外发，重投不重复计费，过期回执拒绝 |
 | Conductor 经适配器执行 | 复用拉取、重试和任务调度 | 引擎状态与业务事实需要独立对账 | 启动超时、回执丢失、取消竞争、重复派发 |
 
-领域细节见[边界和逻辑记录](../ddd/media_workflow/BOUNDARY.md)，流程见[登记](../ddd/media_workflow/workflow/0003-registration/registration.md)、[发布](../ddd/media_workflow/workflow/0001-publication/publication.md)、[运行](../ddd/media_workflow/workflow/0002-execution/execution.md)和[交付](../ddd/workflow/0001-resource_delivery/resource_delivery.md)。上表为目标验收场景，已经执行的验证单列在仓库首页。
+领域细节见[边界和逻辑记录](../ddd/media_workflow/BOUNDARY.md)，流程见[登记](../ddd/media_workflow/workflow/0003-registration/registration.md)、[构图](../ddd/media_workflow/workflow/0004-authoring/authoring.md)、[发布](../ddd/media_workflow/workflow/0001-publication/publication.md)、[运行](../ddd/media_workflow/workflow/0002-execution/execution.md)和[交付](../ddd/workflow/0001-resource_delivery/resource_delivery.md)。上表为目标验收场景，已经执行的验证单列在仓库首页。
 
 ## 6. 待确认
 
@@ -113,3 +190,5 @@ workflow:
 2. **授权到哪一层？** 建议用户私有声明和 Worker 起步，允许显式共享到工作区。跨工作区共享定义时不连带开放实例、执行资格或文件。
 3. **怎样保留中间结果？** 建议先保留所有已选节点产物和关系，按未选候选、失败暂存、正式资源分别设置期限。消费者保留权和计费责任需确认后再确定具体时长。
 4. **首期图表达力？** 建议具名多输入、多输出、并行分支、人工选择与有界重生。通用循环、任意代码和运行时让模型动态改图会改变可复现边界，待单独评估。
+5. **发布节点是否附带执行服务？** 建议只发布契约，独立授权执行绑定。若发布者提供算力，需另行明确允许使用的工作区、数据交付范围和配额归属。
+6. **长任务首期如何接入？** 建议把已有同步调用和本地拉取作为首条验证路径。远端服务若需要异步受理，再验证按调用 ID 查证、取消和断线恢复的协议。

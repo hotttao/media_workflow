@@ -2,7 +2,7 @@
 name: resource_definition
 description: 为用户或应用声明的资源分配稳定身份和明确的结构版本
 dependencies: []
-related_workflow: [registration, publication, resource_delivery]
+related_workflow: [registration, authoring, publication, resource_delivery]
 ---
 
 # 资源声明
@@ -71,4 +71,4 @@ related_workflow: [registration, publication, resource_delivery]
 
 ## 关联关系
 
-[生成方式](../0002-capability/capability.md)和[资源](../0005-resource/resource.md)引用该类型，参与[编译](../../workflow/0001-publication/publication.md)与[登记](../../../workflow/0001-resource_delivery/resource_delivery.md)。联合声明见[登记流程](../../workflow/0003-registration/registration.md)。参见[术语](../../CONTEXT.md)。
+[生成方式](../0002-capability/capability.md)和[资源](../0005-resource/resource.md)引用该类型，参与[构图](../../workflow/0004-authoring/authoring.md)、[编译](../../workflow/0001-publication/publication.md)与[登记](../../../workflow/0001-resource_delivery/resource_delivery.md)。联合声明见[登记流程](../../workflow/0003-registration/registration.md)。参见[术语](../../CONTEXT.md)。
