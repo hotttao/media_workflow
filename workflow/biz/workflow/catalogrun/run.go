@@ -29,6 +29,10 @@ func (r Runner) Run(ctx context.Context, t catalog.Tool, owner, key string, inpu
 	if owner == "" || (t.Write && (strings.TrimSpace(key) == "" || len(key) > 128 || strings.ContainsRune(key, 0))) || (!t.Write && key != "") {
 		return nil, catalog.Fail("invalid_input", nil)
 	}
+	receiptName := t.Name
+	if binding := catalog.Queue(ctx); binding != "" {
+		receiptName += "/" + binding
+	}
 	var digest string
 	if t.Write {
 		var in any
@@ -52,7 +56,7 @@ func (r Runner) Run(ctx context.Context, t catalog.Tool, owner, key string, inpu
 			return err
 		}
 		if t.Write {
-			old, saved, err := r.Receipts.Find(ctx, owner, t.Name, key)
+			old, saved, err := r.Receipts.Find(ctx, owner, receiptName, key)
 			if err != nil {
 				return err
 			}
@@ -73,7 +77,7 @@ func (r Runner) Run(ctx context.Context, t catalog.Tool, owner, key string, inpu
 			return err
 		}
 		if t.Write {
-			return r.Receipts.Save(ctx, owner, t.Name, key, digest, result)
+			return r.Receipts.Save(ctx, owner, receiptName, key, digest, result)
 		}
 		return nil
 	})

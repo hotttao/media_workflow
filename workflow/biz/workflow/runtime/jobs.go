@@ -89,6 +89,9 @@ func (s Service) Retry(ctx context.Context, o string, in JobKey) (d.Job, error) 
 	if err != nil {
 		return d.Job{}, err
 	}
+	if j.Direct {
+		return d.Job{}, d.Closed
+	}
 	if j.Status != "failed" && j.Status != "cancelled" {
 		return d.Job{}, d.Closed
 	}
@@ -106,6 +109,9 @@ func (s Service) Cancel(ctx context.Context, o string, in JobKey) (d.Job, error)
 		return e.Job, nil
 	}
 	if err = e.Stop("cancelled", ""); err != nil {
+		return d.Job{}, err
+	}
+	if err = s.Repo.ClearParts(ctx, o, e.Job.ID); err != nil {
 		return d.Job{}, err
 	}
 	e.Job.Updated = time.Now().UTC()

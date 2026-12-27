@@ -53,6 +53,9 @@ func (c Capability) Validate() error {
 	if !ValidCapabilityKey(c.Key) || !ValidID(c.DefinitionID) || !pull || !namePattern.MatchString(device) || len(c.Ports) < 1 || len(c.Ports) > 32 {
 		return ErrInvalid
 	}
+	if c.VideoDefinition != "" && (!ValidID(c.VideoDefinition) || strings.EqualFold(c.DefinitionID, c.VideoDefinition) || !slices.Equal(c.Ports, []string{"images"})) {
+		return ErrInvalid
+	}
 	seen := map[string]bool{}
 	for _, port := range c.Ports {
 		if !validKey(port) || seen[port] {
@@ -64,7 +67,7 @@ func (c Capability) Validate() error {
 }
 
 func (c Capability) Accepts(n Node) bool {
-	if c.Key != n.Capability || c.Binding != n.Binding || !strings.EqualFold(c.DefinitionID, n.DefinitionID) {
+	if c.VideoDefinition != "" || c.Key != n.Capability || c.Binding != n.Binding || !strings.EqualFold(c.DefinitionID, n.DefinitionID) {
 		return false
 	}
 	if len(n.Links) == 0 {

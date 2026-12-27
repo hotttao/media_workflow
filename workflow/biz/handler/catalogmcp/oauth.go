@@ -291,7 +291,7 @@ func (o *OAuth) decide(c *app.RequestContext) {
 	case "allow":
 		p, ok := o.credentials[sha256.Sum256([]byte(v.Get("token")))]
 		requested := v.Get("access")
-		if !ok || (requested != "read" && requested != "write") || requested == "write" && (p.readOnly || t.readOnly) {
+		if !ok || p.role == "worker" || (requested != "read" && requested != "write") || requested == "write" && (p.readOnly || t.readOnly) {
 			oauthError(c, 403, "access_denied")
 			return
 		}

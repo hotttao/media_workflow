@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	d "media_agent/workflow/biz/domain/runtime"
+	"media_agent/workflow/biz/shared/catalog"
 )
 
 type Queue struct {
@@ -30,6 +31,7 @@ type Claim struct {
 	Node      d.Node            `json:"node"`
 }
 type Receipt struct {
+	Video *VideoReceipt `json:"video,omitempty"`
 	LeaseKey
 	Content string `json:"content_base64,omitempty"`
 	Failed  bool   `json:"failed,omitempty"`
@@ -38,6 +40,9 @@ type Receipt struct {
 var device = regexp.MustCompile(`^pull:[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$`)
 
 func (s Service) Claim(ctx context.Context, o string, q Queue) (*Claim, error) {
+	if scope := catalog.Queue(ctx); scope != "" && scope != q.Binding {
+		return nil, d.Missing
+	}
 	if !device.MatchString(q.Binding) || o == "" || (q.Job != "" && !valid(q.Job)) {
 		return nil, d.Invalid
 	}
@@ -61,6 +66,11 @@ func (s Service) claim(ctx context.Context, o, binding, jobID string) (*Claim, s
 	e.Job.Status = "running"
 	step.Status = "running"
 	step.Reconcile = c.Reconcile
+	if c.Reconcile && n.VideoDefinition != "" {
+		if err := s.Repo.ClearParts(ctx, e.Owner, e.Job.ID); err != nil {
+			return nil, "", err
+		}
+	}
 	e.Lease = c.Lease
 	e.Expires = e.Job.Updated.Add(time.Minute)
 	c.Expires = e.Expires
@@ -81,6 +91,9 @@ func (s Service) active(ctx context.Context, o string, k LeaseKey, local bool) (
 		return e, d.Stale
 	}
 	n, step := e.Current()
+	if scope := catalog.Queue(ctx); scope != "" && (n == nil || scope != n.Binding) {
+		return e, d.Stale
+	}
 	if n == nil || (n.Binding == "local") != local || step.Operation != k.Operation {
 		return e, d.Stale
 	}
@@ -97,6 +110,12 @@ func (s Service) Renew(ctx context.Context, o string, k LeaseKey) (*Claim, error
 	return &Claim{LeaseKey: k, Expires: e.Expires, Reconcile: step.Reconcile, Node: *n, Inputs: step.Inputs}, s.Repo.Save(ctx, e)
 }
 func (s Service) Complete(ctx context.Context, o string, in Receipt) (d.Job, error) {
+	if in.Video != nil {
+		if in.Failed || in.Content != "" {
+			return d.Job{}, d.Invalid
+		}
+		return s.deliverVideo(ctx, o, in)
+	}
 	if in.Failed == (in.Content != "") {
 		return d.Job{}, d.Invalid
 	}
@@ -119,6 +138,14 @@ func (s Service) complete(ctx context.Context, o string, k LeaseKey, data []byte
 	}
 	n, step := e.Current()
 	e.Job.Updated = time.Now().UTC()
+	if n.VideoDefinition != "" {
+		if failure == "" {
+			return d.Job{}, d.Invalid
+		}
+		if err = s.Repo.ClearParts(ctx, o, k.Job); err != nil {
+			return d.Job{}, err
+		}
+	}
 	if failure != "" {
 		if err = e.Stop("failed", failure); err != nil {
 			return d.Job{}, err

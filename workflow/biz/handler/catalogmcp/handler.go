@@ -64,9 +64,9 @@ func New(name string, credentials auth, executor Executor, tools []catalog.Tool,
 		if !ok {
 			return nil, http.StatusUnauthorized, errAuth
 		}
-		c := &caller{owner: p.owner, executor: executor}
+		c := &caller{owner: p.owner, executor: executor, queue: p.queue}
 		for _, op := range ops {
-			if p.readOnly && op.tool.Write {
+			if !p.permits(op.tool.Name, op.tool.Write) {
 				continue
 			}
 			c.ops = append(c.ops, op)
@@ -78,6 +78,7 @@ func New(name string, credentials auth, executor Executor, tools []catalog.Tool,
 
 type caller struct {
 	owner    string
+	queue    string
 	executor Executor
 	ops      []operation
 }
@@ -127,7 +128,19 @@ func (c *caller) process(ctx context.Context, op operation, items []json.RawMess
 			failed = true
 			continue
 		}
-		data, err := c.executor.Run(ctx, op.tool, c.owner, item.Key, item.Input)
+		// A single video can be 32 MiB before base64 and the MCP text
+		// representation. Keep batches of metadata cheap and bound media reads.
+		if op.tool.Name == "get_resource" && len(items) > 1 {
+			var read struct {
+				Content bool `json:"include_content"`
+			}
+			if json.Unmarshal(item.Input, &read) != nil || read.Content {
+				rows = append(rows, catalog.Failure{Code: "invalid_input"})
+				failed = true
+				continue
+			}
+		}
+		data, err := c.executor.Run(catalog.WithQueue(ctx, c.queue), op.tool, c.owner, item.Key, item.Input)
 		if err != nil {
 			failed = true
 			var failure *catalog.Failure

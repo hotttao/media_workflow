@@ -117,3 +117,7 @@
 [运行与设备适配](../../../workflow/biz/workflow/runtime/README.md)覆盖图像输入、租约和结果查证。`list_workflow_releases` 按首个根节点返回 definition_id，发布时要求所有根节点接受同一类型。历史已撤下版本仍可查询。`assemble_clip` 使用本机 FFmpeg 将 1 至 6 个有序图片资源合成为静音竖屏 MP4，生成独立 Job 和有序来源边。服务不决定哪些成片可以投放。
 
 可选 `CATALOG_OAUTH_ORIGIN` 配本服务无尾斜杠的来源，`CATALOG_OAUTH_CALLBACK` 配预先批准的完整平台回调。二者必须同时设置，使用 HTTPS 或 127.0.0.1 本机 HTTP。代理保留配置的 Host。仅公开所需 OAuth、MCP 和代理接口，保留本机登录边界。OAuth 支持授权码、S256 PKCE、刷新轮换、撤销和只读降权。单实例进程内保存授权，重启后重新授权。账户、API 密钥及设备身份由部署方隔离，设备名只选择队列。
+
+## 能力直接调用与外部视频
+
+2026-12-27 · [设计、取舍、消息与验证](../../../../media_infra/docs/spec/0016_worker-capability-mcp.md)。复用目录、单项授权、幂等和队列。新增直接执行权限，将运行与声明发布、设备回执分开。视频能力引用独立输出类型，接受有序图片与文字。原图像流程和旧版本端口保持原行为。详见[授权、发布和调用示例](../../../workflow/biz/workflow/runtime/README.md#通过-mcp-直接调用-worker)。

@@ -76,13 +76,13 @@ func run(addr, dir, web string, migrate bool) error {
 	defer pool.Close()
 	pool.SetMaxOpenConns(12)
 	pool.SetConnMaxLifetime(30 * time.Minute)
-	if err := db.Exec("SELECT 1 FROM catalog_receipts,catalog_definitions,catalog_workflows,catalog_field_refs,catalog_releases,catalog_recipes,catalog_capabilities,catalog_jobs,catalog_resources LIMIT 0").Error; err != nil {
+	if err := db.Exec("SELECT video_definition_id FROM catalog_video_parts,catalog_receipts,catalog_definitions,catalog_workflows,catalog_field_refs,catalog_releases,catalog_recipes,catalog_capabilities,catalog_jobs,catalog_resources LIMIT 0").Error; err != nil {
 		return errors.New("catalog schema is unavailable, check dedicated database and -migrate")
 	}
 	executor := catalogrun.Runner{Tx: dal.NewTxRunner(db), Receipts: receipts.New(db)}
 	tools := append(definition.Tools(definitionrepo.New(db)), draft.Tools(draftrepo.New(db))...)
 	tools = append(tools, draft.ReleaseTools(draftrepo.New(db))...)
-	tools = append(tools, runtime.Tools(runtimerepo.New(db))...)
+	tools = append(tools, runtime.Tools(runtimerepo.New(db), draftrepo.New(db))...)
 	tools = append(tools, assembly.Tool(runtimerepo.New(db)))
 	endpoint, err := catalogmcp.New("media-workflow", auth, executor, tools, oauth)
 	if err != nil {

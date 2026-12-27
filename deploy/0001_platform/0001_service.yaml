@@ -1,7 +1,7 @@
 apiVersion: nap.service/v1
 id: media-workflow
 label: Media Workflow
-description: 登记 Protobuf 资源声明，编辑工作流草稿，检查字段依赖
+description: 管理资源与工作流，发现并调用已授权的 Worker 能力，查询任务、视频结果与来源
 group: Tools
 mcp:
   url: https://workflow.example.com/mcp

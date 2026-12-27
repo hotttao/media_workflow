@@ -17,6 +17,8 @@
 
 ## 资源声明与草稿
 
+[Agent 通过 MCP 调用 Worker 和 Muse 视频](workflow/biz/workflow/runtime/README.md#通过-mcp-直接调用-worker)
+
 [工具契约与启动配置](docs/spec/0002_workflow/0001_catalog.md) · [实施计划](docs/plan/0001_workflow/0001_catalog.md) · [字段删除流程](docs/ddd/workflow/workflow/0005-field_change/field_change.md)
 
 在 `workflow/` 下为新服务配置独立的空 PostgreSQL 数据库 `CATALOG_DSN` 和凭据文件 `CATALOG_AUTH_FILE`，运行 `go run ./cmd/catalog -migrate`。默认监听 `127.0.0.1:18093`。可经 MCP 注册类型、保存和修改草稿、检查影响并在引用清零后删除字段。在画布绑定能力和图像声明后可发布、存为模板、执行任务并追溯上游与下游。见[工作流运行与设备接入](workflow/biz/workflow/runtime/README.md)。

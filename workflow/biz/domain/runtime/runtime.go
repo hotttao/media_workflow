@@ -54,12 +54,14 @@ type Params struct {
 	Angle int `json:"angle,omitempty"`
 }
 type Node struct {
-	Key        string `json:"key"`
-	Capability string `json:"capability"`
-	Binding    string `json:"binding"`
-	Params     Params `json:"params"`
-	Definition string `json:"definition_id"`
-	Links      []Link `json:"links"`
+	VideoDefinition string `json:"video_definition_id,omitempty"`
+	Prompt          string `json:"prompt,omitempty"`
+	Key             string `json:"key"`
+	Capability      string `json:"capability"`
+	Binding         string `json:"binding"`
+	Params          Params `json:"params"`
+	Definition      string `json:"definition_id"`
+	Links           []Link `json:"links"`
 }
 type Plan struct {
 	Nodes []Node `json:"nodes"`
@@ -81,6 +83,7 @@ type Step struct {
 	Outputs    map[string]string `json:"outputs"`
 }
 type Job struct {
+	Direct   bool              `json:"direct,omitempty"`
 	ID       string            `json:"job_id"`
 	Version  string            `json:"version_id"`
 	Workflow string            `json:"workflow_id"`
@@ -149,7 +152,7 @@ func (e *Execution) Ready() error {
 }
 
 func (e *Execution) Stop(status, reason string) error {
-	if e.Job.Status != "running" && e.Job.Status != "queued" && e.Job.Status != "waiting" {
+	if e.Job.Status != "running" && e.Job.Status != "queued" && e.Job.Status != "waiting" && !(e.Job.Status == "paused" && status == "cancelled") {
 		return Closed
 	}
 	e.Job.Status = status
@@ -176,6 +179,9 @@ func (e *Execution) Binding() string {
 }
 
 type Repository interface {
+	StorePart(context.Context, string, string, string, string, int, []byte) error
+	Video(context.Context, string, string, string, string, int) ([]byte, error)
+	ClearParts(context.Context, string, string) error
 	Definition(context.Context, string, string) error
 	Resource(context.Context, string, string, bool) (Resource, error)
 	Insert(context.Context, string, Resource, []byte) error

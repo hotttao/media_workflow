@@ -7,12 +7,14 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 )
 
 type principal struct {
-	owner    string
-	readOnly bool
+	owner       string
+	readOnly    bool
+	role, queue string
 }
 type auth map[[32]byte]principal
 
@@ -34,6 +36,8 @@ func LoadCredentials(path string) (auth, error) {
 		Token    string `json:"token"`
 		Owner    string `json:"owner"`
 		ReadOnly *bool  `json:"read_only"`
+		Role     string `json:"role,omitempty"`
+		Queue    string `json:"binding,omitempty"`
 	}
 	dec := json.NewDecoder(f)
 	dec.DisallowUnknownFields()
@@ -49,7 +53,10 @@ func LoadCredentials(path string) (auth, error) {
 		if _, duplicate := result[key]; duplicate {
 			return nil, errAuth
 		}
-		result[key] = principal{r.Owner, *r.ReadOnly}
+		if r.Role != "agent" && r.Role != "worker" && r.Role != "" || r.Role == "worker" && (!validQueue.MatchString(r.Queue) || *r.ReadOnly) || r.Role != "worker" && r.Queue != "" {
+			return nil, errAuth
+		}
+		result[key] = principal{owner: r.Owner, readOnly: *r.ReadOnly, role: r.Role, queue: r.Queue}
 	}
 	return result, nil
 }
@@ -68,4 +75,29 @@ func (a auth) caller(h http.Header, servers ...*OAuth) (principal, bool) {
 		return servers[0].bearer(token)
 	}
 	return p, ok
+}
+
+var validQueue = regexp.MustCompile(`^pull:[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$`)
+
+// Legacy credentials retain their original administrative access. New
+// credentials can be restricted to one role at discovery and invocation.
+func (p principal) permits(name string, write bool) bool {
+	if write && p.readOnly {
+		return false
+	}
+	switch p.role {
+	case "":
+		return true
+	case "agent":
+		switch name {
+		case "list_workflow_capabilities", "invoke_workflow_capability", "get_job", "cancel_job", "get_resource", "trace_resource", "import_resource", "list_resources", "list_definitions":
+			return true
+		}
+	case "worker":
+		switch name {
+		case "claim_job_step", "renew_job_step", "stage_job_video_part", "complete_job_step", "get_resource", "pause_job_step":
+			return true
+		}
+	}
+	return false
 }

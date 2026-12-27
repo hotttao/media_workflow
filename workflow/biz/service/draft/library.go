@@ -45,6 +45,13 @@ func (l Library) AddCapability(ctx context.Context, owner string, c domain.Capab
 	}
 	c.DefinitionID = strings.ToLower(c.DefinitionID)
 	c.Output = "image"
+	if c.VideoDefinition != "" {
+		c.VideoDefinition = strings.ToLower(c.VideoDefinition)
+		if _, _, err := l.Repo.Definition(ctx, owner, c.VideoDefinition); err != nil {
+			return domain.Capability{}, err
+		}
+		c.Output = "video"
+	}
 	if _, _, err := l.Repo.Definition(ctx, owner, c.DefinitionID); err != nil {
 		return domain.Capability{}, err
 	}

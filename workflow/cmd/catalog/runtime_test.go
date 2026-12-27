@@ -3,13 +3,18 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"github.com/google/uuid"
 	"image"
 	"image/png"
+	draftrepo "media_agent/workflow/biz/dal/repo/draft"
+	"media_agent/workflow/biz/shared/catalog"
 	engine "media_agent/workflow/biz/workflow/runtime"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -189,7 +194,124 @@ func TestRuntimePostgres(t *testing.T) {
 	require.NoError(t, db.Exec("UPDATE catalog_releases SET status='retired',retired_at=now() WHERE version_id=?", multi).Error)
 	_, err = submit(multi, root.ID)
 	require.ErrorIs(t, err, d.Inactive)
+	// Roll back only the direct jobs before exercising the guarded downgrade.
+	require.ErrorIs(t, db.Transaction(func(testDB *gorm.DB) error {
+		verifyDirectVideo(t, testDB, def, root.ID)
+		return d.Closed
+	}), d.Closed)
 	for i := len(paths) - 1; i >= 0; i-- {
 		migrate(strings.Replace(paths[i], ".up.sql", ".down.sql", 1))
 	}
+}
+func verifyDirectVideo(t *testing.T, db *gorm.DB, def, imageID string) {
+	const o = "demo"
+	ctx := t.Context()
+	repo := repo.New(db)
+	svc := engine.Service{Repo: repo}
+	lib := draftrepo.New(db)
+	video := uuid.NewString()
+	require.NoError(t, db.Exec(`INSERT INTO catalog_definitions(owner,definition_id,key,root_message,descriptor_set,digest)
+ VALUES(?,?,'film','Film',?,repeat('a',64))`, o, video, []byte{1}).Error)
+	require.NoError(t, db.Exec(`INSERT INTO catalog_capabilities(owner,key,binding,ports,definition_id,video_definition_id) VALUES(?,'sample.video','pull:one','{images}',?,?)`, o, def, video).Error)
+	image := engine.Invocation{Capability: "builtin.copy"}
+	image.Inputs.Images = []string{imageID}
+	simple, err := svc.Invoke(ctx, o, image, lib)
+	require.NoError(t, err)
+	require.True(t, simple.Direct)
+	require.Empty(t, simple.Version)
+	require.Equal(t, "queued", simple.Status)
+	require.Equal(t, imageID, simple.Inputs["image"])
+	_, err = svc.Cancel(ctx, o, engine.JobKey{ID: simple.ID})
+	require.NoError(t, err)
+	task := engine.Invocation{Capability: "sample.video"}
+	task.Inputs.Images = []string{imageID, imageID}
+	_, err = svc.Invoke(ctx, o, task, lib)
+	require.ErrorIs(t, err, d.Invalid)
+	task.Inputs.Prompt = "geometric shapes"
+	_, err = svc.Invoke(ctx, "different", task, lib)
+	require.ErrorIs(t, err, d.Missing)
+	job, err := svc.Invoke(ctx, o, task, lib)
+	require.NoError(t, err)
+	require.Equal(t, "waiting", job.Status)
+	device := catalog.WithQueue(ctx, "pull:one")
+	other := catalog.WithQueue(ctx, "pull:two")
+	q := engine.Queue{Binding: "pull:one", Job: job.ID}
+	_, err = svc.Claim(other, o, q)
+	require.ErrorIs(t, err, d.Missing)
+	c, err := svc.Claim(device, o, q)
+	require.NoError(t, err)
+	require.Equal(t, task.Inputs.Prompt, c.Node.Prompt)
+	require.Equal(t, imageID, c.Inputs["image_02"])
+	_, err = svc.Get(other, o, engine.Read{ID: imageID, Lease: &c.LeaseKey})
+	require.ErrorIs(t, err, d.Stale)
+	_, err = svc.Pause(device, o, engine.Pause{LeaseKey: c.LeaseKey, Reason: "login_required"})
+	require.NoError(t, err)
+	_, err = svc.Renew(device, o, c.LeaseKey)
+	require.ErrorIs(t, err, d.Stale)
+	key := engine.JobKey{ID: job.ID}
+	_, err = svc.Resume(ctx, o, key)
+	require.NoError(t, err)
+	c, err = svc.Claim(device, o, q)
+	require.NoError(t, err)
+	_, err = svc.Pause(device, o, engine.Pause{LeaseKey: c.LeaseKey, Reason: "result_unknown"})
+	require.NoError(t, err)
+	_, err = svc.Resume(ctx, o, key)
+	require.ErrorIs(t, err, d.Closed)
+	_, err = svc.Cancel(ctx, o, key)
+	require.NoError(t, err)
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		return
+	}
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		return
+	}
+	path := filepath.Join(t.TempDir(), "test.mp4")
+	require.NoError(t, exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=size=96x64:duration=0.4", "-c:v", "mpeg4", "-movflags", "+faststart", path).Run())
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	job, err = svc.Invoke(ctx, o, task, lib)
+	require.NoError(t, err)
+	q.Job = job.ID
+	c, err = svc.Claim(device, o, q)
+	require.NoError(t, err)
+	// A faststart MP4 still has its dimensions and frame count after
+	// truncation. A correctly hashed prefix must never become a resource.
+	prefix := raw[:len(raw)-120]
+	part := engine.Part{LeaseKey: c.LeaseKey, Content: base64.StdEncoding.EncodeToString(prefix)}
+	_, err = svc.Stage(device, o, part)
+	require.NoError(t, err)
+	_, err = svc.Stage(device, o, part)
+	require.NoError(t, err)
+	part.Content = base64.StdEncoding.EncodeToString(raw)
+	_, err = svc.Stage(device, o, part)
+	require.ErrorIs(t, err, d.Conflict)
+	_, err = svc.Complete(device, o, engine.Receipt{LeaseKey: c.LeaseKey, Video: &engine.VideoReceipt{SHA256: fmt.Sprintf("%x", sha256.Sum256(prefix)), Parts: 1}})
+	require.ErrorIs(t, err, d.Invalid)
+	_, err = svc.Pause(device, o, engine.Pause{LeaseKey: c.LeaseKey, Reason: "delivery_unknown"})
+	require.NoError(t, err)
+	job, err = svc.Invoke(ctx, o, task, lib)
+	require.NoError(t, err)
+	q.Job = job.ID
+	c, err = svc.Claim(device, o, q)
+	require.NoError(t, err)
+	receipt := engine.Receipt{LeaseKey: c.LeaseKey, Video: &engine.VideoReceipt{SHA256: fmt.Sprintf("%x", sha256.Sum256(raw)), Parts: 2}}
+	for i, b := range [][]byte{raw[:120], raw[120:]} {
+		p := engine.Part{LeaseKey: c.LeaseKey, Index: i, Content: base64.StdEncoding.EncodeToString(b)}
+		_, err = svc.Stage(other, o, p)
+		require.ErrorIs(t, err, d.Stale)
+		_, err = svc.Stage(device, o, p)
+		require.NoError(t, err)
+		if i == 0 {
+			_, err = svc.Complete(device, o, receipt)
+			require.ErrorIs(t, err, d.Invalid)
+		}
+	}
+	done, err := svc.Complete(device, o, receipt)
+	require.NoError(t, err)
+	trace, err := svc.Trace(ctx, o, engine.Trace{ID: done.Outputs["video"], Direction: "upstream"})
+	require.NoError(t, err)
+	require.Len(t, trace.Edges, 2)
+	require.Equal(t, "succeeded", done.Status)
+	_, err = svc.Complete(device, o, receipt)
+	require.ErrorIs(t, err, d.Stale)
 }

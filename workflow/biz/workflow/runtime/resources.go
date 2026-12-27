@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	d "media_agent/workflow/biz/domain/runtime"
+	"media_agent/workflow/biz/shared/catalog"
 	"strings"
 	"time"
 )
@@ -68,13 +69,30 @@ func (s Service) store(ctx context.Context, o string, r d.Resource, data []byte)
 }
 
 type Read struct {
-	ID      string `json:"resource_id"`
-	Content bool   `json:"include_content,omitempty"`
+	Lease   *LeaseKey `json:"lease,omitempty"`
+	ID      string    `json:"resource_id"`
+	Content bool      `json:"include_content,omitempty"`
 }
 
 func (s Service) Get(ctx context.Context, o string, i Read) (d.Resource, error) {
 	if !valid(i.ID) {
 		return d.Resource{}, d.Invalid
+	}
+	if catalog.Queue(ctx) != "" {
+		if i.Lease == nil {
+			return d.Resource{}, d.Missing
+		}
+		e, err := s.active(ctx, o, *i.Lease, false)
+		if err != nil {
+			return d.Resource{}, err
+		}
+		_, step := e.Current()
+		for _, id := range step.Inputs {
+			if id == i.ID {
+				return s.Repo.Resource(ctx, o, i.ID, i.Content)
+			}
+		}
+		return d.Resource{}, d.Missing
 	}
 	return s.Repo.Resource(ctx, o, i.ID, i.Content)
 }

@@ -9,7 +9,7 @@
 
 ## 可信设备示例
 
-在专用队列发布一个能力为 builtin.copy、绑定为 pull:demo 的节点。提交后在受信任的本机终端运行下列命令。凭据需具备该主体的写权限，设备名只控制队列路由，同一主体的可写令牌可操作该主体的所有队列。不要把令牌交给未受信设备。
+在专用队列发布一个能力为 builtin.copy、绑定为 pull:demo 的节点。提交后在受信任的本机终端运行下列命令。凭据需具备该主体的写权限，旧版未设角色的可写令牌可操作该主体的所有队列。新接入应按下文配置角色。不要把令牌交给未受信设备。
 
 ```sh
 read -rs CATALOG_WORKER_TOKEN
@@ -57,3 +57,51 @@ unset LIBTV_ACCESS_KEY CATALOG_WORKER_TOKEN
 ```
 
 适配器按 [LibTV CLI 协议](https://github.com/libtv-labs/libtv-skills/blob/main/skills/libtv-skill/SKILL.md)建立会话、上传参考图、发送提示词并轮询。仅接收官方资源域名的一张 PNG 或 JPEG，附件限制同上。`.worker-state/libtv.sqlite3` 在发送生成请求前记录操作和会话，成功后保存输出。不要提交、清空或在不同账户间共享该文件。响应丢失时按原操作查询，缺少日志、结果不唯一、未知状态均需人工核查。撤销 Workflow Job 不会终止已发出的供应商请求。离线验证命令为 `python3 -IB worker/tools/catalog/test_pull_libtv.py`。本轮没有调用真实付费账户。
+
+## 通过 MCP 直接调用 Worker
+
+从仓库根目录进入 `workflow`，按[启动配置](../../../../docs/spec/0002_workflow/0001_catalog.md)设置专用 PostgreSQL、`CATALOG_AUTH_FILE` 和 `ffprobe`，执行 `go run ./cmd/catalog -migrate`。升级前备份数据库。迁移 000007 增加视频声明、分块暂存和 32 MiB 附件上限。已有直接作业等数据时禁止回滚。示例凭据文件需要 0600，下面的占位符分别替换为独立的高熵令牌，每个至少 32 个字符。
+
+```json
+[
+  {"owner":"studio","read_only":false,"token":"<admin>"},
+  {"owner":"studio","read_only":false,"role":"agent","token":"<agent>"},
+  {"owner":"studio","read_only":false,"role":"worker","binding":"pull:desktop","token":"<device>"}
+]
+```
+
+同一个 owner 共享资源、作业与能力。未指定角色的旧凭据保留原管理权限。只把 agent 凭据用于 Agent 和工作区 OAuth 授权，桌面程序单独使用 worker 凭据。设备只能领取该队列的作业，按当前租约读取该步输入及交付结果。每个 Muse 队列专用，其他能力使用其他队列。服务不宣称设备在线，离线时任务保持 waiting。角色限制同时生效于工具发现、直接调用和 Web 代理。
+
+### 首次配置
+
+在管理员 MCP 客户端连接 `http://127.0.0.1:18093/mcp`，发送 Bearer 凭据。使用已有的图片声明和单独的视频声明，或逐项调用 `create_definition`。所有工具的参数都是 `{"items":[{"input":{...}}]}`，写入项还需同级的 `request_key`。下面是两个定义的一次调用参数。
+
+```json
+{"items":[
+ {"request_key":"photo-type","input":{"key":"photo","root_message":"Photo","fields":[{"name":"data","number":1,"type":"bytes","repeated":false}]}},
+ {"request_key":"movie-type","input":{"key":"movie","root_message":"Movie","fields":[{"name":"data","number":1,"type":"bytes","repeated":false}]}}
+]}
+```
+
+用返回的两个 definition_id 调用 `publish_workflow_capability`。队列固定在受理时的快照中。原图像画布的发布契约保持不变，视频暂只支持单步运行。
+
+```json
+{"items":[{"request_key":"publish-muse-v1","input":{"key":"muse.video","binding":"pull:desktop","ports":["images"],"definition_id":"<photo>","video_definition_id":"<movie>"}}]}
+```
+
+按[桌面执行说明](../../../../../media_desktop/README.md#muse-自动执行)启动 Worker。接入工作区时沿用 [media-workflow ServiceSpec](../../../../deploy/0001_platform/0001_service.yaml)，将示例域名换成可达的部署地址，配置 OAuth、工作区启用和 Agent 授权。无需暴露桌面入站端口。
+
+### Agent 的调用顺序
+
+1. `list_workflow_capabilities` 传 `{"items":[{"input":{"query":"muse"}}]}`。逐项读取 key、ports、definition_id、output 和 video_definition_id。顶层字段沿用本地图像默认值。
+2. 选用同一主体、对应图片声明下的 2 至 8 个 PNG 或 JPEG 资源。需要导入时逐个调用 `import_resource`，input 含 definition_id 和 content_base64。每张至多 1 MiB 和 1200 万像素，单个 HTTP 请求上限 2 MiB。
+3. 用下面的参数调用 `invoke_workflow_capability`，读取 `structuredContent.results[0].data.job_id`。同一请求重试沿用原键，改变图序或文案须另用新键。切勿在结果不明时换键重发。提示词去除首尾空白后 1 至 7500 字符。本地图片能力按声明端口顺序传 images，使用默认变换参数，省略 prompt。
+
+```json
+{"items":[{"request_key":"shot-01-v1","input":{"capability":"muse.video","inputs":{"images":["<image-id-1>","<image-id-2>"],"prompt":"让图 1 的圆球跳过图 2 的方块，固定镜头，5 秒无声。"}}}]}
+```
+
+4. 定期调用 `get_job`，传 `{"items":[{"input":{"job_id":"<job-id>"}}]}`。按项检查 code，成功以 `data.status == "succeeded"` 和 `data.outputs.video` 为准。用该 ID 调用 `get_resource` 或 `trace_resource`，input 含 resource_id。默认只取元数据。下载器可以单独请求一项并设置 include_content 为 true，避免把视频放进模型上下文。
+5. paused 时读取 error，通知操作者。仅 browser_unavailable、login_required 可在排除问题后由管理员通过 `resume_job` 恢复。其余暂停需要人工核查，`cancel_job` 不能撤销已发生的站点操作。直接作业禁用 `retry_job`。
+
+设备通过 `stage_job_video_part` 交付至多 64 片，每片最多 512 KiB。完成时 `complete_job_step` 核对同一租约、顺序、SHA-256、MP4 容器和视频流，要求声明的帧数与实际解码帧数一致。最大分辨率每边 8192 像素，时长大于 0 且至多 600 秒，解码超时 5 秒。超限、缺片和无法核验的文件不会登记为成功。每个输入按 image_01、image_02 等记录来源，允许多次引用同一张图。

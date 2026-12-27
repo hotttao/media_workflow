@@ -200,7 +200,7 @@ func (a *webAPI) catalog(ctx context.Context, c *app.RequestContext) {
 		webError(c, 404, "unknown_tool")
 		return
 	}
-	if p.readOnly && op.tool.Write {
+	if !p.permits(op.tool.Name, op.tool.Write) {
 		webError(c, 403, "forbidden")
 		return
 	}
@@ -215,7 +215,7 @@ func (a *webAPI) catalog(ctx context.Context, c *app.RequestContext) {
 	// RawMessage preserves numeric precision and the result's original shape.
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	actor := caller{owner: p.owner, executor: a.executor}
+	actor := caller{owner: p.owner, executor: a.executor, queue: p.queue}
 	raw, err := actor.process(ctx, op, []json.RawMessage{item})
 	var response struct {
 		Content struct {
