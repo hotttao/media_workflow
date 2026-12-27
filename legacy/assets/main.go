@@ -28,11 +28,11 @@ import (
 	"media_agent/assets/biz/shared/auth"
 	mcpworkflow "media_agent/assets/biz/workflow"
 	uploadworkflow "media_agent/assets/biz/workflow/library_object_upload"
-	"media_agent/hertz_infra/authn/internaljwt"
-	"media_agent/hertz_infra/authn/mcpdelegation"
-	"media_agent/hertz_infra/authn/resourceaccess"
-	"media_agent/hertz_infra/config"
-	"media_agent/hertz_infra/serverhertz"
+	"media_agent/internal/authn/internaljwt"
+	"media_agent/internal/authn/mcpdelegation"
+	"media_agent/internal/authn/resourceaccess"
+	"media_agent/internal/hertz_infra/config"
+	"media_agent/internal/hertz_infra/serverhertz"
 	"media_agent/internal/objectstorage"
 )
 

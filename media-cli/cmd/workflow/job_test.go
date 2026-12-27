@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	jobsvc "media_agent/hertz_gen/workflow/job_service"
+	jobsvc "media_agent/internal/hertz_gen/workflow/job_service"
 )
 
 func TestStepRetryCommandSendsOnceAndDoesNotExposePayload(t *testing.T) {

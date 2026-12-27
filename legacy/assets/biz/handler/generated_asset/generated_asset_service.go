@@ -13,7 +13,7 @@ import (
 	domain "media_agent/assets/biz/domain/generated_asset"
 	gensvc "media_agent/assets/biz/service/generated_asset"
 	"media_agent/assets/biz/shared/auth"
-	pb "media_agent/hertz_gen/model/assets/generated_asset"
+	pb "media_agent/internal/hertz_gen/model/assets/generated_asset"
 )
 
 var Svc *gensvc.Service

@@ -24,8 +24,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	configpb "media_agent/hertz_gen/config"
-	"media_agent/hertz_infra/testpostgres"
+	configpb "media_agent/internal/hertz_gen/config"
+	"media_agent/internal/testpostgres"
 	"media_agent/workflow/biz/dal"
 	"media_agent/workflow/biz/dal/model"
 	capabilityrepo "media_agent/workflow/biz/dal/repo/capability"

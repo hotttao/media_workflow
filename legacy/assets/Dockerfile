@@ -3,13 +3,12 @@ RUN apk add --no-cache git ca-certificates
 ENV GOPROXY=https://goproxy.cn,direct
 ENV GOSUMDB=off
 WORKDIR /workspace
-COPY hertz_gen/go.mod hertz_gen/go.sum hertz_gen/
-COPY hertz_infra/go.mod hertz_infra/go.sum hertz_infra/
-COPY internal/objectstorage/go.mod internal/objectstorage/go.sum internal/objectstorage/
+COPY internal/hertz_gen/go.mod internal/hertz_gen/go.sum internal/hertz_gen/
+COPY internal/go.mod internal/go.sum internal/
 COPY legacy/assets/go.mod legacy/assets/go.sum legacy/assets/
 RUN cd legacy/assets && GOWORK=off go mod download
-COPY hertz_gen/ hertz_gen/
-COPY hertz_infra/ hertz_infra/
+COPY internal/hertz_gen/ internal/hertz_gen/
+COPY internal/hertz_infra/ internal/hertz_infra/
 COPY internal/objectstorage/ internal/objectstorage/
 COPY legacy/assets/ legacy/assets/
 RUN --mount=type=cache,target=/root/.cache/go-build cd legacy/assets && GOWORK=off CGO_ENABLED=0 go build -o /out/assets .

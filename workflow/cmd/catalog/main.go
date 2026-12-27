@@ -16,8 +16,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	configpb "media_agent/hertz_gen/config"
-	"media_agent/hertz_infra/mcpprotocol"
+	configpb "media_agent/internal/hertz_gen/config"
+	"media_agent/internal/hertz_infra/mcpprotocol"
 	"media_agent/workflow/biz/dal"
 	definitionrepo "media_agent/workflow/biz/dal/repo/definition"
 	draftrepo "media_agent/workflow/biz/dal/repo/draft"

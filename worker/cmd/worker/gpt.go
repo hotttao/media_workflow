@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"errors"
-	sharedconfig "media_agent/hertz_infra/config"
+	sharedconfig "media_agent/internal/hertz_infra/config"
 	"media_agent/worker/biz/client/gpt/image_use"
 	"media_agent/worker/biz/client/media_input"
 	"media_agent/worker/biz/client/worker_gateway"

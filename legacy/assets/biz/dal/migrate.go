@@ -10,7 +10,7 @@ import (
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	_ "github.com/lib/pq"
 
-	configpb "media_agent/hertz_gen/config"
+	configpb "media_agent/internal/hertz_gen/config"
 )
 
 func Migrate(migrationsDir string, cfg *configpb.DatabaseConfig) error {

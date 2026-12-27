@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
-	configpb "media_agent/hertz_gen/config"
+	configpb "media_agent/internal/hertz_gen/config"
 )
 
 func NewDB(cfg *configpb.DatabaseConfig) (*gorm.DB, error) {

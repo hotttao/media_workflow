@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
 )
 
 func TestVerifyWorkerIdentityAcceptsTokenOnlyPrincipal(t *testing.T) {

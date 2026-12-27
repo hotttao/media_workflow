@@ -6,7 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"media_agent/hertz_infra/authn/mcpdelegation"
+	"media_agent/internal/authn/mcpdelegation"
 	contract "media_agent/worker/biz/shared/media_management"
 	"net/http"
 	"net/url"

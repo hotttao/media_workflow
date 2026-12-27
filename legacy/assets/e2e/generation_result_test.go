@@ -22,8 +22,8 @@ import (
 	"media_agent/assets/biz/dal"
 	repo "media_agent/assets/biz/dal/repo/generated_asset"
 	domain "media_agent/assets/biz/domain/generated_asset"
-	configpb "media_agent/hertz_gen/config"
-	"media_agent/hertz_infra/testpostgres"
+	configpb "media_agent/internal/hertz_gen/config"
+	"media_agent/internal/testpostgres"
 )
 
 func resultDatabase(t *testing.T) *gorm.DB {

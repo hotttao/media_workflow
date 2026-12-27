@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
 	domain "media_agent/workflow/biz/domain/job"
 	wfdomain "media_agent/workflow/biz/domain/workflow"
 	"media_agent/workflow/biz/shared/client"

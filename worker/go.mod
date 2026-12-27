@@ -2,7 +2,7 @@ module media_agent/worker
 
 go 1.26.3
 
-require media_agent/hertz_infra v0.0.0
+require media_agent/internal v0.0.0
 
 require (
 	github.com/bytedance/gopkg v0.1.4 // indirect
@@ -27,10 +27,10 @@ require (
 	golang.org/x/time v0.15.0 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	media_agent/hertz_gen v0.0.0 // indirect
+	media_agent/internal/hertz_gen v0.0.0 // indirect
 )
 
 replace (
-	media_agent/hertz_gen => ../hertz_gen
-	media_agent/hertz_infra => ../hertz_infra
+	media_agent/internal => ../internal
+	media_agent/internal/hertz_gen => ../internal/hertz_gen
 )

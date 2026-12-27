@@ -6,7 +6,7 @@ import "api.proto";
 import "google/api/annotations.proto";
 
 // Hertz 工具链:
-//   make hz-model  -> hertz_gen/model/workflow/template/template.pb.go
+//   make hz-model  -> internal/hertz_gen/model/workflow/template/template.pb.go
 //   make hz-update -> workflow/biz/handler/template/template_service.go
 option go_package = "workflow/template";
 

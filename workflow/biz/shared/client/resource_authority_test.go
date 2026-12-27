@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
 	"media_agent/workflow/biz/shared"
 	"net/http"
 	"net/http/httptest"

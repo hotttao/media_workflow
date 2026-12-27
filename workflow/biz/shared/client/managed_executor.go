@@ -9,7 +9,7 @@ import (
 	hclient "github.com/cloudwego/hertz/pkg/app/client"
 	"github.com/cloudwego/hertz/pkg/protocol"
 	"go.opentelemetry.io/otel/propagation"
-	"media_agent/hertz_infra/tracecontext"
+	"media_agent/internal/tracecontext"
 )
 
 // ManagedExecutor adapts a configured internal capability implementation.

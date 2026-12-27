@@ -5,7 +5,7 @@ package media_materials.reachability;
 import "api.proto";
 
 // Hertz 工具链:
-//   make hz-model     -> hertz_gen/model/assets/reachability/reachability.pb.go
+//   make hz-model     -> internal/hertz_gen/model/assets/reachability/reachability.pb.go
 //   make hz-update    -> legacy/assets/biz/handler/reachability/reachability_service.go (handler 骨架)
 //                        legacy/assets/biz/router/reachability/{reachability.go,middleware.go}
 //

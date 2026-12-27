@@ -10,7 +10,7 @@ import (
 	"net/http"
 
 	"github.com/google/jsonschema-go/jsonschema"
-	"media_agent/hertz_infra/mcpprotocol"
+	"media_agent/internal/hertz_infra/mcpprotocol"
 	"media_agent/workflow/biz/shared/catalog"
 )
 

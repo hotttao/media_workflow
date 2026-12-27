@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
 	domain "media_agent/workflow/biz/domain/job"
 )
 

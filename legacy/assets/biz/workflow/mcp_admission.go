@@ -3,9 +3,9 @@ package workflow
 import (
 	"context"
 	policy "media_agent/assets/biz/policy/mcp_access"
-	"media_agent/hertz_infra/authn/internaljwt"
-	"media_agent/hertz_infra/authn/mcpdelegation"
-	"media_agent/hertz_infra/authn/resourceaccess"
+	"media_agent/internal/authn/internaljwt"
+	"media_agent/internal/authn/mcpdelegation"
+	"media_agent/internal/authn/resourceaccess"
 	"strings"
 )
 

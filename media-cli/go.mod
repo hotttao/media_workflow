@@ -9,8 +9,9 @@ require (
 	github.com/mark3labs/mcp-go v0.55.1
 	github.com/spf13/cobra v1.10.2
 	go.opentelemetry.io/otel v1.43.0
-	media_agent/hertz_gen v0.0.0
-	media_agent/hertz_infra v0.0.0
+	google.golang.org/protobuf v1.36.11
+	media_agent/internal v0.0.0
+	media_agent/internal/hertz_gen v0.0.0
 )
 
 require (
@@ -32,7 +33,7 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-ole/go-ole v1.2.6 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
-	github.com/google/jsonschema-go v0.4.2 // indirect
+	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.28.0 // indirect
 	github.com/hashicorp/errwrap v1.1.0 // indirect
@@ -101,14 +102,13 @@ require (
 	google.golang.org/genproto/googleapis/api v0.0.0-20260401024825-9d38bb4040a9 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260401024825-9d38bb4040a9 // indirect
 	google.golang.org/grpc v1.81.1 // indirect
-	google.golang.org/protobuf v1.36.11 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace media_agent/hertz_gen => ../hertz_gen
+replace media_agent/internal/hertz_gen => ../internal/hertz_gen
 
-replace media_agent/hertz_infra => ../hertz_infra
+replace media_agent/internal => ../internal
 
 replace media_agent/media_example => ../media_example
 

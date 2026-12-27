@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"media_agent/hertz_infra/authn/mcpdelegation"
+	"media_agent/internal/authn/mcpdelegation"
 	policy "media_agent/worker/biz/policy/media_management"
 	contract "media_agent/worker/biz/shared/media_management"
 	"net/url"

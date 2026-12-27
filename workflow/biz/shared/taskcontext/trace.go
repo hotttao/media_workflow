@@ -5,7 +5,7 @@ import (
 
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
-	"media_agent/hertz_infra/tracecontext"
+	"media_agent/internal/tracecontext"
 )
 
 const TraceParentKey = "_traceparent"

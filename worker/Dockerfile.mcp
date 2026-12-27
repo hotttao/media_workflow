@@ -2,12 +2,12 @@
 FROM golang:1.26-alpine AS build
 WORKDIR /workspace
 ENV GOMAXPROCS=2
-COPY hertz_gen/go.mod hertz_gen/go.sum hertz_gen/
-COPY hertz_infra/go.mod hertz_infra/go.sum hertz_infra/
+COPY internal/hertz_gen/go.mod internal/hertz_gen/go.sum internal/hertz_gen/
+COPY internal/go.mod internal/go.sum internal/
 COPY worker/go.mod worker/go.sum worker/
 RUN cd worker && GOWORK=off go mod download
-COPY hertz_gen/ hertz_gen/
-COPY hertz_infra/ hertz_infra/
+COPY internal/hertz_gen/ internal/hertz_gen/
+COPY internal/hertz_infra/ internal/hertz_infra/
 COPY worker/ worker/
 RUN --mount=type=cache,target=/root/.cache/go-build cd worker && GOWORK=off CGO_ENABLED=0 go build -mod=readonly -o /out/worker_mcp ./cmd/worker_mcp
 FROM alpine:3.20

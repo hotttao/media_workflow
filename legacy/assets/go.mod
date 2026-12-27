@@ -20,8 +20,8 @@ require (
 	gorm.io/gen v0.3.28
 	gorm.io/gorm v1.31.2
 	gorm.io/plugin/dbresolver v1.6.2
-	media_agent/hertz_gen v0.0.0
-	media_agent/hertz_infra v0.0.0-00010101000000-000000000000
+	media_agent/internal v0.0.0
+	media_agent/internal/hertz_gen v0.0.0
 )
 
 require (
@@ -176,12 +176,9 @@ require (
 	gorm.io/datatypes v1.2.4 // indirect
 	gorm.io/driver/mysql v1.5.7 // indirect
 	gorm.io/hints v1.1.0 // indirect
-	media_agent/internal/objectstorage v0.0.0
 )
 
 replace (
-	media_agent/hertz_gen => ../../hertz_gen
-	media_agent/hertz_infra => ../../hertz_infra
+	media_agent/internal => ../../internal
+	media_agent/internal/hertz_gen => ../../internal/hertz_gen
 )
-
-replace media_agent/internal/objectstorage => ../../internal/objectstorage

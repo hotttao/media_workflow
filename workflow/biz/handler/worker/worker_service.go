@@ -10,7 +10,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
-	worker "media_agent/hertz_gen/model/workflow/worker"
+	worker "media_agent/internal/hertz_gen/model/workflow/worker"
 	jobdomain "media_agent/workflow/biz/domain/job"
 	"media_agent/workflow/biz/shared/auth"
 	workergateway "media_agent/workflow/biz/workflow/worker_gateway"

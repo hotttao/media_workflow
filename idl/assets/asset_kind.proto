@@ -7,7 +7,7 @@ import "google/api/annotations.proto";
 import "common/media_type.proto";
 
 // Hertz 工具链:
-//   make hz-model  -> hertz_gen/model/assets/asset_kind/asset_kind.pb.go
+//   make hz-model  -> internal/hertz_gen/model/assets/asset_kind/asset_kind.pb.go
 //   make hz-update -> legacy/assets/biz/handler/asset_kind/asset_kind_service.go
 option go_package = "assets/asset_kind";
 

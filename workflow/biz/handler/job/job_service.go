@@ -10,8 +10,8 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 
-	pb "media_agent/hertz_gen/model/workflow/job"
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
+	pb "media_agent/internal/hertz_gen/model/workflow/job"
 	domain "media_agent/workflow/biz/domain/job"
 	"media_agent/workflow/biz/shared/auth"
 	jobsvc "media_agent/workflow/biz/workflow/job"

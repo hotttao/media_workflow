@@ -8,7 +8,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
-	capability "media_agent/hertz_gen/model/workflow/capability"
+	capability "media_agent/internal/hertz_gen/model/workflow/capability"
 	domain "media_agent/workflow/biz/domain/capability"
 	svc "media_agent/workflow/biz/service/capability"
 	"media_agent/workflow/biz/shared/auth"

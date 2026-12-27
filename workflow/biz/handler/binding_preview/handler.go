@@ -10,7 +10,7 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
-	"media_agent/hertz_infra/mcpprotocol"
+	"media_agent/internal/hertz_infra/mcpprotocol"
 	"media_agent/workflow/biz/policy/binding"
 )
 

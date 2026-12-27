@@ -2,7 +2,7 @@ package workflow_api
 
 import (
 	"context"
-	"media_agent/hertz_infra/authn/mcpdelegation"
+	"media_agent/internal/authn/mcpdelegation"
 	"media_agent/worker/biz/client/business_http"
 	contract "media_agent/worker/biz/shared/media_management"
 	"net/url"

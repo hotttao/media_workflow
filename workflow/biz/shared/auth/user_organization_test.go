@@ -14,7 +14,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/common/ut"
 	"github.com/golang-jwt/jwt/v5"
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
 )
 
 func TestUserAPITokenPreservesTrustedOrganization(t *testing.T) {

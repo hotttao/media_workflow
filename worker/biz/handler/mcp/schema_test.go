@@ -1,7 +1,7 @@
 package mcp
 
 import (
-	"media_agent/hertz_infra/mcpprotocol"
+	"media_agent/internal/hertz_infra/mcpprotocol"
 	policy "media_agent/worker/biz/policy/media_management"
 	flow "media_agent/worker/biz/workflow/media_management"
 	"testing"

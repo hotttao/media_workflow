@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"go.opentelemetry.io/otel/propagation"
-	"media_agent/hertz_infra/tracecontext"
+	"media_agent/internal/tracecontext"
 )
 
 func TestStructuredEventsDeriveTraceAndEscapeIdentity(t *testing.T) {

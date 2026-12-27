@@ -10,7 +10,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/server"
 
-	"media_agent/hertz_infra/mcpprotocol"
+	"media_agent/internal/hertz_infra/mcpprotocol"
 	preview "media_agent/workflow/biz/handler/binding_preview"
 )
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"go.opentelemetry.io/otel/propagation"
-	"media_agent/hertz_infra/tracecontext"
+	"media_agent/internal/tracecontext"
 	"media_agent/workflow/biz/shared/taskcontext"
 	"testing"
 

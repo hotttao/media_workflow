@@ -7,13 +7,13 @@ import (
 	"sort"
 
 	"github.com/spf13/cobra"
-	assetpb "media_agent/hertz_gen/model/assets/generated_asset"
-	objectpb "media_agent/hertz_gen/model/assets/library_object"
-	matpb "media_agent/hertz_gen/model/assets/material"
-	prodpb "media_agent/hertz_gen/model/assets/product"
-	vippb "media_agent/hertz_gen/model/assets/virtual_ip"
-	jobpb "media_agent/hertz_gen/model/workflow/job"
-	wfpb "media_agent/hertz_gen/model/workflow/workflow"
+	assetpb "media_agent/internal/hertz_gen/model/assets/generated_asset"
+	objectpb "media_agent/internal/hertz_gen/model/assets/library_object"
+	matpb "media_agent/internal/hertz_gen/model/assets/material"
+	prodpb "media_agent/internal/hertz_gen/model/assets/product"
+	vippb "media_agent/internal/hertz_gen/model/assets/virtual_ip"
+	jobpb "media_agent/internal/hertz_gen/model/workflow/job"
+	wfpb "media_agent/internal/hertz_gen/model/workflow/workflow"
 )
 
 type submitSelection struct {

@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-	capsvc "media_agent/hertz_gen/workflow/capability_service"
-	tplsvc "media_agent/hertz_gen/workflow/template_service"
-	wfsvc "media_agent/hertz_gen/workflow/workflow_service"
+	capsvc "media_agent/internal/hertz_gen/workflow/capability_service"
+	tplsvc "media_agent/internal/hertz_gen/workflow/template_service"
+	wfsvc "media_agent/internal/hertz_gen/workflow/workflow_service"
 )
 
 func TestQueryCommandsUseTypedRoutesAndSafeOutput(t *testing.T) {

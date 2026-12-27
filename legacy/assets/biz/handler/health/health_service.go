@@ -7,7 +7,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
-	health "media_agent/hertz_gen/model/assets/health"
+	health "media_agent/internal/hertz_gen/model/assets/health"
 )
 
 // Health .

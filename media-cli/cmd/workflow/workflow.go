@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/spf13/cobra"
-	pb "media_agent/hertz_gen/model/workflow/workflow"
+	pb "media_agent/internal/hertz_gen/model/workflow/workflow"
 )
 
 func newWorkflowCommand() *cobra.Command {

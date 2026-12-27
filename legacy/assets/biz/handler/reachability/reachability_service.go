@@ -12,7 +12,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	wflow "media_agent/assets/biz/workflow/reachability"
-	reachpb "media_agent/hertz_gen/model/assets/reachability"
+	reachpb "media_agent/internal/hertz_gen/model/assets/reachability"
 )
 
 // FlowSvc 由 main.go 装配注入（reachability workflow 编排 + policy 决策）。

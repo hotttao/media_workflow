@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"media_agent/hertz_infra/clienthertz"
-	"media_agent/hertz_infra/config"
+	"media_agent/internal/hertz_infra/clienthertz"
+	"media_agent/internal/hertz_infra/config"
 	"media_agent/workflow/biz/dal"
 	capabilityrepo "media_agent/workflow/biz/dal/repo/capability"
 	jobrepo "media_agent/workflow/biz/dal/repo/job"

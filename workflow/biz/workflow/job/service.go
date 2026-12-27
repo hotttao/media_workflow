@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	configpb "media_agent/hertz_gen/config"
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
+	configpb "media_agent/internal/hertz_gen/config"
 	capabilitydomain "media_agent/workflow/biz/domain/capability"
 	domain "media_agent/workflow/biz/domain/job"
 	wfdomain "media_agent/workflow/biz/domain/workflow"

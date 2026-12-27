@@ -9,7 +9,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 
-	pb "media_agent/hertz_gen/model/workflow/template"
+	pb "media_agent/internal/hertz_gen/model/workflow/template"
 	domain "media_agent/workflow/biz/domain/template"
 	tplsvc "media_agent/workflow/biz/service/template"
 	"media_agent/workflow/biz/shared/auth"

@@ -1,5 +1,3 @@
-HERTZ_GEN_MODEL ?= media_agent/hertz_gen/model
-
 .PHONY: run
 run:
 	go run .
@@ -28,22 +26,9 @@ gorm-gen:
 	@test -n "$$MEDIA_MATERIALS_DB_DSN" || { echo "usage: MEDIA_MATERIALS_DB_DSN=postgres://media_auth:media_auth@127.0.0.1:5432/media-materials?sslmode=disable make gorm-gen"; exit 1; }
 	go run tools/gormgen/main.go
 
-BIZ_PROTOS := $(shell find ../../idl/assets -type f -name '*.proto' | sed 's|^\.\./\.\./idl/||')
-
-.PHONY: hz-update
-hz-update:
-	@for p in $(BIZ_PROTOS); do \
-		echo ">> hz update $$p"; \
-		hz update --idl ../../idl/$$p --proto_path ../../idl --use $(HERTZ_GEN_MODEL) --sort_router || exit 1; \
-	done
-
-.PHONY: hz-gen
-hz-gen: hz-update
-
-.PHONY: swagger-gen
-swagger-gen:
-	@mkdir -p swagger
-	protoc --proto_path=../../idl --openapi_out=swagger --openapi_opt=naming=proto $(BIZ_PROTOS)
+.PHONY: hz-model hz-client hz-update hz-gen swagger-gen
+hz-model hz-client hz-update hz-gen swagger-gen:
+	$(MAKE) -C ../.. $@ SERVICE=assets
 
 .PHONY: migrate-new
 migrate-new:

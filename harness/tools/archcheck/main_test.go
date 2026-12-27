@@ -12,6 +12,8 @@ func TestSharedHertzModulesOutsideService(t *testing.T) {
 	for _, imp := range []string{
 		"media_infra/internal/hertz_gen/model/identity/user",
 		"media_infra/internal/hertz_infra/serverhertz",
+		"media_agent/internal/hertz_gen/model/workflow/job",
+		"media_agent/internal/hertz_infra/serverhertz",
 	} {
 		if got := checkLayerRules(GoPackage{}, "biz/domain/user", imp, "", false); len(got) == 0 {
 			t.Errorf("domain accepted shared dependency %s", imp)

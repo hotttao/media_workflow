@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	configpb "media_agent/hertz_gen/config"
-	jobpb "media_agent/hertz_gen/model/workflow/job"
+	configpb "media_agent/internal/hertz_gen/config"
+	jobpb "media_agent/internal/hertz_gen/model/workflow/job"
 )
 
 func TestSubmitUsesPublicSelectionsAndResolvedMedia(t *testing.T) {

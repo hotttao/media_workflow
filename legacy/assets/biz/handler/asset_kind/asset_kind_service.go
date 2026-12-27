@@ -10,8 +10,8 @@ import (
 
 	domain "media_agent/assets/biz/domain/asset_kind"
 	assetkindsvc "media_agent/assets/biz/service/asset_kind"
-	pb "media_agent/hertz_gen/model/assets/asset_kind"
-	mt "media_agent/hertz_gen/model/common/media_type"
+	pb "media_agent/internal/hertz_gen/model/assets/asset_kind"
+	mt "media_agent/internal/hertz_gen/model/common/media_type"
 )
 
 // Svc 由 main.go 注入。

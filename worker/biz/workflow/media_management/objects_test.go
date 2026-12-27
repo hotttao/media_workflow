@@ -3,7 +3,7 @@ package media_management
 import (
 	"context"
 	"errors"
-	"media_agent/hertz_infra/authn/mcpdelegation"
+	"media_agent/internal/authn/mcpdelegation"
 	contract "media_agent/worker/biz/shared/media_management"
 	"testing"
 )

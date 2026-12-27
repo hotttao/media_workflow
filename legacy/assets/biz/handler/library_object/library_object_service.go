@@ -12,7 +12,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"media_agent/assets/biz/shared/auth"
 	uploadworkflow "media_agent/assets/biz/workflow/library_object_upload"
-	library_object "media_agent/hertz_gen/model/assets/library_object"
+	library_object "media_agent/internal/hertz_gen/model/assets/library_object"
 	"media_agent/internal/objectstorage"
 )
 

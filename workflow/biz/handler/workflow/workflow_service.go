@@ -11,7 +11,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 
-	pb "media_agent/hertz_gen/model/workflow/workflow"
+	pb "media_agent/internal/hertz_gen/model/workflow/workflow"
 	domain "media_agent/workflow/biz/domain/workflow"
 	wfsvc "media_agent/workflow/biz/service/workflow"
 	"media_agent/workflow/biz/shared/auth"

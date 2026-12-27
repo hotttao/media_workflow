@@ -30,9 +30,9 @@ import (
 	"github.com/cloudwego/hertz/pkg/protocol"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/golang-jwt/jwt/v5"
-	"media_agent/hertz_infra/authn/internaljwt"
-	"media_agent/hertz_infra/authn/mcpdelegation"
-	"media_agent/hertz_infra/delegationaudit"
+	"media_agent/internal/authn/internaljwt"
+	"media_agent/internal/authn/mcpdelegation"
+	"media_agent/internal/hertz_infra/delegationaudit"
 )
 
 // User 是注入 ctx 的鉴权主体（与 media_auth auth.Session 对齐）。

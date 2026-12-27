@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	pb "media_agent/hertz_gen/model/workflow/job"
+	pb "media_agent/internal/hertz_gen/model/workflow/job"
 )
 
 // CLI output is a safe execution summary, not the raw API payload containing

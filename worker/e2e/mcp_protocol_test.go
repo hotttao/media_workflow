@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"media_agent/hertz_infra/authn/internaljwt"
-	"media_agent/hertz_infra/authn/mcpdelegation"
-	"media_agent/hertz_infra/mcpupstream"
+	"media_agent/internal/authn/internaljwt"
+	"media_agent/internal/authn/mcpdelegation"
+	"media_agent/internal/hertz_infra/mcpupstream"
 	handler "media_agent/worker/biz/handler/mcp"
 	contract "media_agent/worker/biz/shared/media_management"
 	flow "media_agent/worker/biz/workflow/media_management"

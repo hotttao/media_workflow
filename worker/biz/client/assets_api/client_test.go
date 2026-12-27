@@ -3,7 +3,7 @@ package assets_api
 import (
 	"context"
 	"encoding/json"
-	"media_agent/hertz_infra/authn/mcpdelegation"
+	"media_agent/internal/authn/mcpdelegation"
 	"media_agent/worker/biz/client/business_http"
 	c "media_agent/worker/biz/shared/media_management"
 	"net/http"

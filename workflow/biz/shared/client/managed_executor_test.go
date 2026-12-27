@@ -9,7 +9,7 @@ import (
 
 	hclient "github.com/cloudwego/hertz/pkg/app/client"
 	"go.opentelemetry.io/otel/propagation"
-	"media_agent/hertz_infra/tracecontext"
+	"media_agent/internal/tracecontext"
 )
 
 func TestManagedExecutorSendsIdempotentInternalRequest(t *testing.T) {

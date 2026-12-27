@@ -7,7 +7,7 @@ import (
 	vipsvc "media_agent/assets/biz/service/virtual_ip"
 	"media_agent/assets/biz/shared/auth"
 	"media_agent/assets/biz/shared/httperr"
-	pb "media_agent/hertz_gen/model/assets/virtual_ip"
+	pb "media_agent/internal/hertz_gen/model/assets/virtual_ip"
 )
 
 var Svc *vipsvc.Service

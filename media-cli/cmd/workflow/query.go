@@ -3,9 +3,9 @@ package workflow
 import (
 	"errors"
 	"github.com/spf13/cobra"
-	cap "media_agent/hertz_gen/model/workflow/capability"
-	tpl "media_agent/hertz_gen/model/workflow/template"
-	wf "media_agent/hertz_gen/model/workflow/workflow"
+	cap "media_agent/internal/hertz_gen/model/workflow/capability"
+	tpl "media_agent/internal/hertz_gen/model/workflow/template"
+	wf "media_agent/internal/hertz_gen/model/workflow/workflow"
 )
 
 var errQueryFailed = errors.New("resource query failed; response payload withheld")

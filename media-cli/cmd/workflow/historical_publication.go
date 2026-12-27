@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"google.golang.org/protobuf/encoding/protojson"
-	pb "media_agent/hertz_gen/model/workflow/historical_publication"
+	pb "media_agent/internal/hertz_gen/model/workflow/historical_publication"
 )
 
 func init() {

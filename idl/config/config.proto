@@ -15,7 +15,7 @@ syntax = "proto3";
 
 package config;
 
-option go_package = "media_agent/hertz_gen/config";
+option go_package = "media_agent/internal/hertz_gen/config";
 
 // ============================================================================
 // 顶层 Config

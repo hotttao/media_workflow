@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	wfsvc "media_agent/hertz_gen/workflow/workflow_service"
+	wfsvc "media_agent/internal/hertz_gen/workflow/workflow_service"
 )
 
 func TestWorkflowPublicationCommandReceiptsAndSafeFailures(t *testing.T) {

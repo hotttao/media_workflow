@@ -66,13 +66,15 @@ python3 deploy/scripts/0001_tests/0001_binding_preview.py
 |---|---|
 | `1094dba` | 旧 Workflow、Worker、UI、S3 相关代码和测试的原样快照。`git diff --stat 1094dba..HEAD` 查看后续变化 |
 | [workflow](workflow/) | 根进程仍是迁入的旧业务。`cmd/binding_preview` 是独立新入口，不依赖旧服务配置 |
+| [internal/hertz_gen](internal/README.md) | 由 IDL 生成的配置、协议模型与服务客户端，使用独立 Go 模块 |
+| [internal/hertz_infra](internal/hertz_infra/) | 手写的 Hertz 基础设施，由 internal/go.mod 管理 |
 | [internal/objectstorage](internal/objectstorage/) | 从旧资产模块提取的 S3 适配器。已用临时 SeaweedFS 检查条件写、冲突、预签名读写 |
 | [worker](worker/) · [旧资产样本](legacy/assets/) | 供迁移对照。以临时 PostgreSQL、Conductor 和 SeaweedFS 验证过[两项内部执行与结果复用测试](workflow/e2e/result_reuse_roundtrip_test.go) |
 | [ui_workflow](ui_workflow/) | `yarn build` 创建独立站和面板包，开发与构建共用编排页。[旧组合站](legacy/ui_combined/)保留作对照 |
 | [Harness](harness/contributing/architecture.md) | `git config --local core.hooksPath harness` 启用暂存区校验。上游文档中的平台路径参见同级 media_infra 仓库 |
 
 ```sh
-go test ./harness/... ./hertz_gen/... ./hertz_infra/... ./internal/objectstorage/... ./media-cli/... ./legacy/assets/... ./worker/... ./workflow/...
+go test ./harness/... ./internal/... ./internal/hertz_gen/... ./media-cli/... ./legacy/assets/... ./worker/... ./workflow/...
 go test -race ./workflow/biz/policy/binding/... ./internal/objectstorage/...
 python3 -IB -m unittest discover -s worker/tools -p 'test_*.py'
 ```

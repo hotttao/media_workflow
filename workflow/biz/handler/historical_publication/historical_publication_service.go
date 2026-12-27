@@ -9,7 +9,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"gorm.io/gorm"
 
-	pb "media_agent/hertz_gen/model/workflow/historical_publication"
+	pb "media_agent/internal/hertz_gen/model/workflow/historical_publication"
 	publication "media_agent/workflow/biz/domain/historical_publication"
 	service "media_agent/workflow/biz/service/historical_publication"
 	"media_agent/workflow/biz/shared/auth"

@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"media_agent/hertz_infra/authn/internaljwt"
+	"media_agent/internal/authn/internaljwt"
 	"media_agent/workflow/biz/shared"
 	"media_agent/workflow/biz/shared/auth"
 	"net/http"

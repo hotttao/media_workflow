@@ -150,6 +150,9 @@ func checkLayerRules(from GoPackage, fromRel string, imp string, toRel string, i
 	// A service's go list ./... omits the sibling Hertz modules.
 	if !isInternal {
 		shared := strings.TrimPrefix(imp, "media_infra/")
+		if shared == imp {
+			shared = strings.TrimPrefix(imp, "media_agent/")
+		}
 		if shared != imp && (hasPathPrefix(shared, "internal/hertz_gen") || hasPathPrefix(shared, "internal/hertz_infra")) {
 			toRel, isInternal = shared, true
 		}
