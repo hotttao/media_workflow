@@ -41,7 +41,7 @@ export function ResourceListLayout({
           <div>
             <h1>{title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-            {!filters ? (
+            {!filters && filterLabel ? (
               <p className="mt-1 text-xs text-muted-foreground">
                 {filterLabel}
               </p>

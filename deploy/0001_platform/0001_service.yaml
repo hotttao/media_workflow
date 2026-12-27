@@ -1,7 +1,9 @@
 apiVersion: nap.service/v1
 id: media-workflow
 label: Media Workflow
-description: 在调用前试算资源字段到能力参数的绑定
+description: 登记 Protobuf 资源声明，编辑工作流草稿，检查字段依赖
 group: Tools
 mcp:
   url: https://workflow.example.com/mcp
+saas_url: https://workflow.example.com/api
+ui_panel: media-workflow

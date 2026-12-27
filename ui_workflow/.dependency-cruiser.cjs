@@ -16,12 +16,10 @@ module.exports = {
       to: { path: "^src/pages/" },
     },
     {
-      // materials + templates exempted: Material/Template reference AssetKind
-      // (registry) and read its list - a one-way business dependency.
       name: "no-L2-cross-domain",
-      comment: "L2 domains must not import from other L2 domains (except materials/templates -> asset-kinds)",
+      comment: "L2 domains must not import from other L2 domains",
       severity: "error",
-      from: { path: "^src/domains/([^/]+)/", pathNot: "^src/domains/(materials|templates)/" },
+      from: { path: "^src/domains/([^/]+)/" },
       to: { path: "^src/domains/([^/]+)/", pathNot: "^src/domains/$1/" },
     },
     {

@@ -1,100 +1,23 @@
-# @media/ui-workflow
+# Media Workflow
 
-Materials and workflow UI, published as both a standalone application and a
-plugin bundle for the platform shell.
+本工程独立交付 Workflow 的声明与草稿编辑器。平台面板和独立站共用 [WorkflowApp](src/pages/catalog/workflow.tsx)。原工作流的[资源列表](src/foundation/components/resource-list-layout.tsx)和 [FlowGram 画布](src/domains/workflows/components/workflow-graph.tsx)支持节点间连线、图像操作、执行绑定和字段依赖。选择节点，用「图像来源」连接上游。布局只用于查看，连线随草稿保存。保存后发布，在「发布记录」查阅冻结图或撤下，在「运行」检查作业和来源。
 
-## Local development topology
+在「发布记录」展开有效版本的「登记生成方式」，填写名称保存。到「生成方式」按名称或图像类型筛选，选择「创建副本草稿」。换用设备时，先在同一页面发布设备能力，登记图像类型、设备名和具名输入端口，再在草稿的执行能力中选用。撤下生成方式或其源发布版本会阻止新复制。
 
-During development, open the Vite server directly at
-`http://192.168.2.41:5173`. Vite proxies API and Ory browser-flow paths to the
-Traefik backend gateway at `http://192.168.2.41:18080`:
+## 本地启动
 
-```text
-browser -> Vite :5173 -> Traefik :18080 -> Ory / Go services
+在 ui_workflow 内使用 Node 24 与 Yarn 1.22，按[配置说明](../docs/spec/0002_workflow/0001_catalog.md)为 Workflow 设置 CATALOG_DSN 和 CATALOG_AUTH_FILE。
+
+```sh
+yarn install --frozen-lockfile
+yarn build
+(cd ../workflow && go run ./cmd/catalog -migrate -web ../ui_workflow/dist/catalog)
 ```
 
-Traefik does not serve the development frontend. After the standalone UI is
-ready for deployment, it is built as static assets and served by Nginx behind
-Traefik.
+访问 [独立站](http://127.0.0.1:18093/)，使用本服务令牌登录。开发时保持 Go 进程运行，另开终端运行 `yarn dev`，访问 [Vite](http://127.0.0.1:5173/)。开发代理保留原始 Host 以匹配会话检查。无需旧仓库、资产前端或平台。
 
-On Linux with a user systemd manager, keep Vite running across terminal sessions:
+## 构建与验证
 
-```bash
-bash scripts/dev-service.sh start
-bash scripts/dev-service.sh status
-bash scripts/dev-service.sh logs
-# Explicitly stop the development frontend:
-bash scripts/dev-service.sh stop
-```
-
-The repository-owned persistent user-service template listens on
-`0.0.0.0:5173`, fails if that port is occupied, and restarts after a process
-failure. `start` links/enables an instance for this checkout, so it starts again
-when the user manager starts. `stop` also disables automatic startup. The script
-migrates the older transient unit automatically. `yarn dev` remains available
-for foreground development.
-
-For startup at boot without waiting for an interactive login, enable user
-lingering once: `loginctl enable-linger "$USER"` (host policy may require an
-administrator). Check with `loginctl show-user "$USER" -p Linger`. Node/npm must
-be available in `/usr/local/bin`, `/usr/bin` or `/bin`; credentials remain in the
-existing ignored environment files, not in the service definition.
-
-## Architecture
-
-The 4-layer model from [`contributing/architecture.md`](./contributing/architecture.md) is the contract:
-
-```
-L0  src/components/ui/     shadcn/ui primitives (empty — add via `npx shadcn add`)
-L1  src/foundation/        Shared infra — providers, hooks, lib, types
-L2  src/domains/<name>/    Resource-specific logic (one folder per resource)
-L3  src/pages/<name>/      Route-level views (list/create/edit/show per resource)
-```
-
-Higher layers import lower layers only — enforced by `yarn dep-check` (dependency-cruiser).
-
-## Layer-1 sub-trees under `src/foundation/`
-
-| Folder | Purpose |
-| --- | --- |
-| `components/` | Layout, form containers, table, shared UI |
-| `hooks/` | Workspace-aware, delete-confirmation, column-visibility, … |
-| `lib/` | Utils, API client, i18n, constants, validators |
-| `providers/` | Auth, data, theme, notification providers |
-| `types/` | Metadata, BaseStatus, shared serving types |
-
-## Scripts
-
-```bash
-yarn install
-yarn dev                 # Vite dev server (LAN accessible at http://<192.168.x.x>:5173)
-yarn build               # tsc --noEmit && vite build
-yarn lint                # biome lint .
-yarn lint:fix            # biome lint --write .
-yarn format              # biome format --write .
-yarn check               # biome check --write .
-yarn test                # vitest run
-yarn test:coverage       # vitest run --coverage
-yarn dep-check           # dependency-cruiser on src/
-yarn knip                # unused-export detector
-yarn cpd                 # copy/paste detector (jscpd)
-yarn test:e2e            # playwright test
-```
-
-> Husky pre-commit runs `dep-check → knip → lint-staged → i18n-tracker → check-i18n-keys`.
-
-## Contributing
-
-Read the guides in [`contributing/`](./contributing/) before opening a PR:
-
-- [`contributing/architecture.md`](./contributing/architecture.md) — layer model & dependency rules
-- [`contributing/unit-test.md`](./contributing/unit-test.md) — what to test & how
-- [`contributing/e2e.md`](./contributing/e2e.md) — Playwright layout, helpers, locator strategy
-- [`contributing/i18n-guide.md`](./contributing/i18n-guide.md) — react-i18next workflow
-
-## Adding the first resource
-
-1. Create `src/domains/<name>/` with `types.ts`, optional `components/`, `hooks/`, `lib/`.
-2. Create `src/pages/<name>/` with `list.tsx`, `create.tsx`, `edit.tsx`, `show.tsx`.
-3. Wire the routes inside `src/App.tsx`.
-4. Add the `ResourcePage` fixture to `e2e/fixtures/base.ts` and start writing `e2e/tests/<name>.spec.ts`.
+- `yarn build` 和 `yarn build:catalog` 均生成 `dist/catalog` 与 `dist/catalog-plugin/media-workflow.js`。也可分别运行 `yarn build:standalone` 和 `yarn build:plugin`。FlowGram 的连线插件需要应用显式安装 styled-components 这个 peer 依赖。
+- [插件入口](src/plugin.tsx)只注册 media-workflow，借助平台的工作区代理访问 Workflow。注册服务可单独进行，详见[平台接入](../README.md#独立页面与平台接入)。
+- `yarn test`、`yarn dep-check`、`yarn knip`、`yarn i18n:check-keys` 和 [浏览器测试](contributing/e2e.md)。旧模板、作业与业务页面的测试随[组合站样本](../legacy/ui_combined/)保留。

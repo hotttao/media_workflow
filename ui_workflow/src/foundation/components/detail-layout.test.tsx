@@ -1,11 +1,30 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { formatDetailDate, StructuredDetails } from "./detail-layout";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { DetailField } from "./detail-layout";
+import { describe, expect, it } from "vitest";
+import {
+  DetailField,
+  DetailFieldGrid,
+  DetailPage,
+  DetailSection,
+  formatDetailDate,
+  StructuredDetails,
+} from "./detail-layout";
 
 describe("StructuredDetails", () => {
+  it("renders the field and section title within the details page", () => {
+    render(
+      <DetailPage>
+        <DetailSection title="Draft">
+          <DetailFieldGrid>
+            <DetailField label="Node">step_2</DetailField>
+          </DetailFieldGrid>
+        </DetailSection>
+      </DetailPage>,
+    );
+    expect(screen.getByText("Draft")).toBeTruthy();
+    expect(screen.getByText("step_2").closest("dl")).toBeTruthy();
+  });
   it("translates empty fields and boolean metadata in the current app language", async () => {
     const i18n = createInstance();
     await i18n.init({

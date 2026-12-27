@@ -1,14 +1,6 @@
-/**
- * i18next singleton. Side-effect import (from main.tsx in standalone, or from
- * the plugin entry) initializes the instance; react-i18next's useTranslation
- * picks it up via initReactI18next.
- *
- * Adapted from agent-platform/web/src/lib/i18n.ts. In plugin mode, also
- * subscribes to the host's `lang.change` event so the plugin's local i18next
- * stays in sync with the host language (per docs/plan/ui_workflow.md §4.3
- * 方案 C - plugin carries its own i18next copy since window.tos doesn't expose
- * useTranslation).
- */
+/** Standalone remembers the selected language. Embedded panels also follow
+ * the host language without requiring a shared instance of i18next. */
+
 import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
@@ -50,9 +42,10 @@ void i18n
   });
 
 i18n.on("languageChanged", (language) => {
-  if (typeof document !== "undefined") document.documentElement.lang = language;
+  if (!isPluginHost() && typeof document !== "undefined")
+    document.documentElement.lang = language;
 });
-if (typeof document !== "undefined") {
+if (!isPluginHost() && typeof document !== "undefined") {
   document.documentElement.lang = i18n.language || "zh-CN";
 }
 

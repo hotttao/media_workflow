@@ -1,7 +1,7 @@
+import i18next from "i18next";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import i18next from "i18next";
 import {
   Card,
   CardContent,
@@ -112,7 +112,7 @@ export function DetailFieldGrid({
   );
 }
 
-export function humanizeDetailKey(key: string): string {
+function humanizeDetailKey(key: string): string {
   return key
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());

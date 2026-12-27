@@ -15,11 +15,36 @@
 
 **资产管理是 [media-agent 的子域](docs/ddd/assets/BOUNDARY.md)。** 本仓库的 [legacy/assets](legacy/assets/) 只作旧版迁移样本，保留在 Go 工作区是为了跑旧版联调测试。运营人员在资产库选商品，流程通过资源 ID 读取本次选用的输入。服务目录和 Go 模块末段使用上表名称。本机 worker 主动领取任务，独立管理适配器的 Compose 服务名为 `worker-mcp`。平台目录的服务 ID 仍为 `media-workflow`。新系统从空库验收，无需启动旧服务或导入历史数据。[基线记录](docs/diff/workflow/migration.md)只说明样本来源。
 
+## 资源声明与草稿
+
+[工具契约与启动配置](docs/spec/0002_workflow/0001_catalog.md) · [实施计划](docs/plan/0001_workflow/0001_catalog.md) · [字段删除流程](docs/ddd/workflow/workflow/0005-field_change/field_change.md)
+
+在 `workflow/` 下为新服务配置独立的空 PostgreSQL 数据库 `CATALOG_DSN` 和凭据文件 `CATALOG_AUTH_FILE`，运行 `go run ./cmd/catalog -migrate`。默认监听 `127.0.0.1:18093`。可经 MCP 注册类型、保存和修改草稿、检查影响并在引用清零后删除字段。在画布绑定能力和图像声明后可发布、存为模板、执行任务并追溯上游与下游。见[工作流运行与设备接入](workflow/biz/workflow/runtime/README.md)。
+
+## 独立页面与平台接入
+
+在仓库根目录构建[工作流前端](ui_workflow/README.md)。按上面的工具契约配置工作流数据库和服务凭据。
+
+```sh
+(cd ui_workflow && yarn install --frozen-lockfile && yarn build:catalog)
+(cd workflow && go run ./cmd/catalog -migrate -web ../ui_workflow/dist/catalog)
+```
+
+浏览器访问 [工作流编辑页](http://127.0.0.1:18093/)，使用工作流访问令牌登录。新建声明后可编辑节点输入，在字段删除前查看受影响的草稿并跳到对应工作流。页面和 MCP 使用相同的声明、草稿和删除规则。
+
+[平台注册脚本](deploy/scripts/0002_platform/0001_register.py)默认只预览。用下面的命令检查本地配置。去掉 `--plugin --version 1.0.0` 可以只校验服务目录，无需编译插件。
+
+```sh
+python3 -IB deploy/scripts/0002_platform/0001_register.py --platform-url http://127.0.0.1:8080 --service-origin http://127.0.0.1:18093 --plugin --version 1.0.0
+```
+
+[接入步骤与权限边界](docs/spec/0002_workflow/0001_catalog.md#平台接入)说明服务登记、应用启用与插件安装。服务内置可选的单实例 OAuth，公网域名、工作区授权与插件上线需由部署方配置。
+
 ## 先看一条链路
 
 [登记](docs/ddd/workflow/workflow/0003-registration/registration.md) → [构图](docs/ddd/workflow/workflow/0004-authoring/authoring.md) → [发布](docs/ddd/workflow/workflow/0001-publication/publication.md) → [执行](docs/ddd/workflow/workflow/0002-execution/execution.md) → [产物和消费](docs/ddd/workflow/0001-resource_delivery/resource_delivery.md)
 
-[评审稿](docs/spec/0001_resource-workflow.md)用“简报 → 初稿 → 摘要”演示双向字段绑定。下面的**本地试算原型**仅投影请求内提供的消息，使用示例输出代替模型生成。它没有注册存储、用户身份、Job、供应商或 S3 权限。请使用非敏感样例。新模型其余流程尚待评审和实现。
+[评审稿](docs/spec/0001_resource-workflow.md)用“简报 → 初稿 → 摘要”演示双向字段绑定。下面的**本地试算原型**仅投影请求内提供的消息，使用示例输出代替模型生成。它没有注册存储、用户身份、Job、供应商或 S3 权限。请使用非敏感样例。此试算进程不读写上方登记服务的数据。
 
 从仓库根目录执行，使用 Go 1.26.3、支持 proto3 optional 的 protoc 和 Python 3。两个终端分别运行下面的命令。
 
@@ -33,7 +58,7 @@ python3 deploy/scripts/0001_tests/0001_binding_preview.py
 
 脚本将 [writing.proto](examples/writing.proto) 编译为描述符，通过 `POST /mcp` 完成握手、发现和 `preview_workflow_bindings` 调用。测试 `Brief.#1 → DraftRequest.#10` 及其余三个投影，检查混合结果、重复 ID、空批和空映射。服务默认监听 `127.0.0.1:18092`。只支持单个无 import 的 proto3 文件、显式 optional 的平面标量和完整目标赋值，单批 1 到 8 项。约束见[输入 Schema](workflow/biz/handler/binding_preview/input.json)。
 
-[ServiceSpec](deploy/0001_platform/0001_service.yaml) 已通过平台 `servicespec.Parse` 校验。示例域名尚未发布。生产接入还需要真实 HTTPS 端点、业务身份、服务发布授权和工作区绑定。只有声明的试算工具可在本地调用，未切换平台目录或任何真实工作区。
+[ServiceSpec](deploy/0001_platform/0001_service.yaml) 已通过平台 `servicespec.Parse` 校验。示例域名尚未发布。生产接入还需要真实 HTTPS 端点、业务身份、服务发布授权和工作区绑定。本地登记服务和试算进程分别验收，均未改动真实平台或工作区。
 
 ## 迁移基线和验证
 
@@ -43,7 +68,7 @@ python3 deploy/scripts/0001_tests/0001_binding_preview.py
 | [workflow](workflow/) | 根进程仍是迁入的旧业务。`cmd/binding_preview` 是独立新入口，不依赖旧服务配置 |
 | [internal/objectstorage](internal/objectstorage/) | 从旧资产模块提取的 S3 适配器。已用临时 SeaweedFS 检查条件写、冲突、预签名读写 |
 | [worker](worker/) · [旧资产样本](legacy/assets/) | 供迁移对照。以临时 PostgreSQL、Conductor 和 SeaweedFS 验证过[两项内部执行与结果复用测试](workflow/e2e/result_reuse_roundtrip_test.go) |
-| [ui_workflow](ui_workflow/) | 迁入的独立站点和插件，依赖原平台及资产接口，未接入新模型。使用锁定依赖验证了两个构建目标和 148 个单元测试 |
+| [ui_workflow](ui_workflow/) | `yarn build` 创建独立站和面板包，开发与构建共用编排页。[旧组合站](legacy/ui_combined/)保留作对照 |
 | [Harness](harness/contributing/architecture.md) | `git config --local core.hooksPath harness` 启用暂存区校验。上游文档中的平台路径参见同级 media_infra 仓库 |
 
 ```sh

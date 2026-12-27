@@ -3,16 +3,28 @@ import {
   type FlowNodeMeta,
   FreeLayoutEditorProvider,
   type FreeLayoutProps,
+  useClientContext,
   useNodeRender,
   type WorkflowJSON,
   type WorkflowNodeProps,
   WorkflowNodeRenderer,
-  useClientContext,
 } from "@flowgram.ai/free-layout-editor";
-import { CheckCircle2, GitBranch, Layers3, ShieldCheck } from "lucide-react";
-import { createContext, useContext, useMemo, useEffect } from "react";
+import {
+  CheckCircle2,
+  GitBranch,
+  Layers3,
+  Minus,
+  Plus,
+  Scan,
+  ShieldCheck,
+} from "lucide-react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import {
+  type DraftCard,
+  draftToFlowDocument,
+} from "@/domains/workflows/lib/draft-canvas";
 import type { WorkflowStep } from "@/domains/workflows/types";
 import { cn } from "@/foundation/lib/utils";
 
@@ -27,6 +39,7 @@ type GraphNodeData = {
 };
 
 type WorkflowGraphContextValue = {
+  draftCards?: DraftCard[];
   onNodeSelect?: (nodeId: string) => void;
   selectedNodeId?: string;
   executionStatus?: WorkflowExecutionStatus;
@@ -45,27 +58,48 @@ function ViewportTools() {
     return () => subscription.dispose();
   }, [context]);
   return (
-    <div className="absolute right-3 top-3 z-10">
+    <div className="workflow-viewport absolute right-3 top-3 z-10">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        title={t("catalog.zoomOut")}
+        aria-label={t("catalog.zoomOut")}
+        onClick={() => context.playground.config.zoomout(false)}
+      >
+        <Minus />
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        title={t("catalog.zoomIn")}
+        aria-label={t("catalog.zoomIn")}
+        onClick={() => context.playground.config.zoomin(false)}
+      >
+        <Plus />
+      </Button>
       <Button
         type="button"
         variant="outline"
         size="sm"
         onClick={() => void context.document.fitView(false)}
       >
+        <Scan />
         {t("editorViewport.fit")}
       </Button>
     </div>
   );
 }
 
-export type WorkflowGraphModel = {
+type WorkflowGraphModel = {
   steps: WorkflowStep[];
   outputStepKey: string;
   templateNameByID?: Record<string, string>;
   layout?: "studio" | "horizontal";
 };
 
-export type WorkflowExecutionStatus = Record<string, string>;
+type WorkflowExecutionStatus = Record<string, string>;
 
 function dependencyLevels(steps: WorkflowStep[]) {
   const levels = new Map<string, number>();
@@ -134,7 +168,22 @@ export function workflowToFlowDocument({
   return { nodes, edges };
 }
 
+function DraftNodeCard({ index }: { index: number }) {
+  const { draftCards } = useContext(WorkflowGraphContext);
+  const card = draftCards?.[index];
+  if (!card) return null;
+  return <WorkflowNodeCard data={{ ...card, hasTemplate: false }} />;
+}
+
 const nodeRegistries: FreeLayoutProps["nodeRegistries"] = [
+  {
+    type: "draft_step",
+    meta: { defaultExpanded: true },
+    defaultPorts: [{ type: "input" }, { type: "output" }],
+    formMeta: {
+      render: ({ form }) => <DraftNodeCard index={form.values.index} />,
+    },
+  },
   {
     type: "generation_step",
     meta: { defaultExpanded: true },
@@ -149,7 +198,7 @@ const nodeRegistries: FreeLayoutProps["nodeRegistries"] = [
 
 function WorkflowNodeCard({ data }: { data: GraphNodeData }) {
   const { t } = useTranslation();
-  const title = data.title || t("graphUI.unnamed");
+  const title = data.title.trim() || t("graphUI.unnamed");
   const { onNodeSelect, selectedNodeId, executionStatus } =
     useContext(WorkflowGraphContext);
   const renderedNodeId = useContext(WorkflowNodeIdContext);
@@ -175,7 +224,9 @@ function WorkflowNodeCard({ data }: { data: GraphNodeData }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <strong className="truncate text-[13px]">{title}</strong>
+          <strong title={title} className="truncate text-[13px]">
+            {title}
+          </strong>
           {data.output ? (
             <span className="workflow-node-pill">{t("graphUI.output")}</span>
           ) : null}
@@ -185,7 +236,10 @@ function WorkflowNodeCard({ data }: { data: GraphNodeData }) {
             </span>
           ) : null}
         </div>
-        <p className="mt-1 truncate text-[11px] text-slate-500">
+        <p
+          title={data.subtitle}
+          className="mt-1 truncate text-[11px] text-slate-500"
+        >
           {data.subtitle ||
             t(data.hasTemplate ? "graphUI.generation" : "graphUI.noTemplate")}
         </p>
@@ -228,15 +282,25 @@ export function WorkflowGraph({
   selectedNodeId,
   executionStatus,
 }: {
-  model: WorkflowGraphModel;
+  model: WorkflowGraphModel | { draftCards: DraftCard[] };
   className?: string;
   onNodeSelect?: (nodeId: string) => void;
   selectedNodeId?: string;
   executionStatus?: WorkflowExecutionStatus;
 }) {
-  const documentKey = JSON.stringify(model);
+  const draftCards = "draftCards" in model ? model.draftCards : undefined;
+  // Supply labels through context so typing does not reset the viewport.
+  const documentKey = draftCards
+    ? JSON.stringify(draftCards.map((card) => card.sources ?? []))
+    : JSON.stringify(model);
   const document = useMemo(
-    () => workflowToFlowDocument(JSON.parse(documentKey) as WorkflowGraphModel),
+    () =>
+      documentKey.startsWith("[")
+        ? draftToFlowDocument(
+            JSON.parse(documentKey).length,
+            JSON.parse(documentKey),
+          )
+        : workflowToFlowDocument(JSON.parse(documentKey) as WorkflowGraphModel),
     [documentKey],
   );
   const props = useMemo<FreeLayoutProps>(
@@ -267,7 +331,7 @@ export function WorkflowGraph({
 
   return (
     <WorkflowGraphContext.Provider
-      value={{ onNodeSelect, selectedNodeId, executionStatus }}
+      value={{ onNodeSelect, selectedNodeId, executionStatus, draftCards }}
     >
       <div
         data-testid="workflow-canvas"

@@ -1,0 +1,130 @@
+.wf-runtime .rt-submit {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+	gap: 12px;
+	align-items: end;
+}
+.wf-runtime .rt-submit input[hidden] {
+	display: none;
+}
+.wf-runtime .rt-submit button {
+	min-height: 38px;
+}
+.rt-hints {
+	display: flex;
+	gap: 8px 16px;
+	flex-wrap: wrap;
+	align-items: center;
+	margin-top: 12px;
+	overflow-wrap: anywhere;
+}
+.rt-hints strong {
+	font-size: 12px;
+}
+.rt-body {
+	display: grid;
+	grid-template-columns: minmax(230px, 0.84fr) minmax(240px, 1fr) minmax(
+			320px,
+			1.3fr
+		);
+	gap: 16px;
+	margin-top: 16px;
+	align-items: start;
+	overflow-wrap: anywhere;
+}
+.rt-body .wf-sheet {
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.rt-history {
+	max-height: 75vh;
+	overflow: auto;
+}
+.rt-body .rt-history button {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	text-align: left;
+	padding: 12px;
+}
+.rt-history button :nth-child(even) {
+	text-align: right;
+}
+.rt-body button[aria-pressed="true"] {
+	background: var(--soft);
+	border-color: #f5dc86;
+}
+.rt-body [data-status="succeeded"] {
+	color: #087f5b;
+}
+.rt-body [data-status="failed"] {
+	color: #b42318;
+}
+.rt-body [data-status="running"],
+.rt-body [data-status="waiting"] {
+	color: #935607;
+}
+.rt-body article {
+	border-top: 1px solid var(--line);
+	padding-top: 10px;
+	display: grid;
+	gap: 7px;
+}
+.rt-body article div {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-wrap: wrap;
+}
+.rt-body article div strong {
+	flex: 1;
+}
+.wf-runtime .rt-body article button {
+	font-size: 12px;
+	padding: 4px 6px;
+	border: 1px solid var(--line);
+	gap: 4px;
+	flex-wrap: wrap;
+}
+.rt-preview a {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	font-weight: 550;
+	font-size: 13px;
+}
+.rt-media {
+	display: grid;
+	place-items: center;
+	border-radius: 8px;
+	background: #f7f6f1;
+	overflow: hidden;
+}
+.rt-media img,
+.rt-media video {
+	width: 100%;
+	max-height: 360px;
+	object-fit: contain;
+}
+@container media-app (max-width: 960px) {
+	.wf-runtime .rt-submit {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.rt-body {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+	}
+	.rt-history {
+		grid-column: 1 / -1;
+		max-height: 240px;
+	}
+}
+@container media-app (max-width: 640px) {
+	.wf-runtime .rt-submit,
+	.rt-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.rt-body .wf-sheet {
+		padding: 15px;
+	}
+}

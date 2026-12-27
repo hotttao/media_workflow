@@ -1,0 +1,191 @@
+.ma-access,
+.ma-wait {
+	font:
+		14px / 1.5 Inter,
+		system-ui,
+		sans-serif;
+	color: #20242d;
+	background: white;
+	--accent: #27231e;
+	--pale: #ffdc7a;
+	--panel: #24221e;
+	display: grid;
+	min-height: 100dvh;
+	grid-template-columns: minmax(340px, 46fr) 54fr;
+}
+.ma-wait {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+	min-height: 230px;
+}
+
+.ma-access * {
+	box-sizing: border-box;
+}
+.ma-access aside {
+	padding: clamp(28px, 5vw, 84px);
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	color: #fff;
+	background:
+		radial-gradient(ellipse at 68% 35%, #ffffff12, transparent 60%),
+		var(--panel);
+}
+.ma-access strong,
+.ma-sign {
+	display: flex;
+	gap: 12px;
+	font-size: 20px;
+	align-items: center;
+	letter-spacing: -0.5px;
+	font-weight: 650;
+}
+.ma-sign {
+	color: var(--accent);
+	display: none;
+}
+.ma-access h2 {
+	font-size: clamp(26px, 2.7vw, 46px);
+	margin: 0 0 8px;
+	letter-spacing: -1px;
+	font-weight: 600;
+}
+.ma-access p {
+	margin: 0;
+	color: #69717c;
+	line-height: 1.8;
+}
+.ma-access aside p {
+	color: var(--pale);
+	font-size: 15px;
+}
+.ma-art {
+	width: min(93%, 410px);
+	aspect-ratio: 1;
+	margin: 30px auto;
+	display: grid;
+	place-items: center;
+	position: relative;
+	background:
+		radial-gradient(circle, #ffffff38 1px, transparent 1.25px) 0 0 / 18px 18px;
+	mask-image: radial-gradient(ellipse, #000 56%, transparent 74%);
+}
+.ma-art .ma-orbit {
+	width: 83%;
+	aspect-ratio: 1;
+	position: absolute;
+	border-radius: 100%;
+	border: 1px solid #ffffff35;
+}
+.ma-art .ma-orbit.small {
+	width: 55%;
+	border-style: dashed;
+}
+.ma-art span,
+.ma-art i {
+	display: grid;
+	place-items: center;
+	background: var(--pale);
+	color: var(--panel);
+	width: 31%;
+	aspect-ratio: 1;
+	border-radius: 28%;
+	box-shadow: 0 20px 38px #0b0a163d;
+	transform: rotate(-8deg);
+}
+.ma-art i {
+	position: absolute;
+	width: 16%;
+	border: 1px solid #ffffff32;
+	color: white;
+	background: var(--panel);
+}
+.ma-art i:nth-last-child(1) {
+	top: 8%;
+	left: 21%;
+	transform: rotate(7deg);
+}
+.ma-art i:nth-last-child(2) {
+	top: 33%;
+	right: 5%;
+	transform: rotate(15deg);
+}
+.ma-art i:nth-last-child(3) {
+	bottom: 8%;
+	left: 32%;
+	transform: rotate(-13deg);
+}
+.ma-login {
+	display: grid;
+	place-items: center;
+	padding: 34px;
+}
+.ma-login form {
+	width: min(100%, 376px);
+}
+.ma-login h1 {
+	font-size: 29px;
+	margin: 0 0 10px;
+	font-weight: 650;
+}
+.ma-login label {
+	display: block;
+	font-weight: 600;
+	margin-top: 36px;
+}
+.ma-login label span {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	border: 1px solid #d7dbe2;
+	padding: 0 14px;
+	height: 46px;
+	border-radius: 9px;
+	margin: 9px 0 12px;
+	color: #89919c;
+}
+.ma-login label span:focus-within {
+	border-color: var(--accent);
+}
+.ma-login input {
+	font: inherit;
+	width: 100%;
+	outline: 0;
+	border: 0;
+	background: none;
+	font-weight: 400;
+}
+.ma-login button {
+	width: 100%;
+	font: inherit;
+	border-radius: 9px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	background: var(--accent);
+	color: white;
+	font-weight: 600;
+	margin-top: 22px;
+	border: none;
+	padding: 13px;
+	cursor: pointer;
+}
+.ma-login small {
+	color: #b22734;
+}
+@media (max-width: 740px) {
+	.ma-access {
+		display: block;
+	}
+	.ma-access aside {
+		display: none;
+	}
+	.ma-sign {
+		display: flex;
+		margin: 38px 0 60px;
+	}
+}
