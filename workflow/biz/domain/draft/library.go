@@ -1,0 +1,82 @@
+package draft
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+)
+
+var (
+	ErrUnavailable    = errors.New("capability unavailable or incompatible")
+	ErrRecipeInactive = errors.New("recipe or source version retired")
+	ErrKeyTaken       = errors.New("capability key or release already registered")
+)
+
+type Recipe struct {
+	ID           string    `json:"recipe_id"`
+	Name         string    `json:"name"`
+	VersionID    string    `json:"version_id"`
+	DefinitionID string    `json:"definition_id"`
+	Digest       string    `json:"digest"`
+	Status       string    `json:"status"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+type Filter struct {
+	DefinitionID, Query, After string
+	Limit                      int
+	IncludeRetired             bool
+}
+
+type Library interface {
+	Releases
+	AddCapability(context.Context, string, Capability) error
+	RetireCapability(ctx context.Context, owner, key string) error
+	ListCapabilities(context.Context, string, Filter) ([]Capability, error)
+	AddRecipe(context.Context, string, Recipe) (Recipe, error)
+	Recipe(ctx context.Context, owner, id string) (Recipe, error)
+	RetireRecipe(ctx context.Context, owner, id string) error
+	ListRecipes(context.Context, string, Filter) ([]Recipe, error)
+}
+
+func IsBuiltin(key string) bool {
+	return slices.ContainsFunc(Builtins, func(c Capability) bool { return c.Key == key })
+}
+func ValidCapabilityKey(key string) bool {
+	return namePattern.MatchString(key) && !strings.HasPrefix(key, "builtin.")
+}
+
+func (c Capability) Validate() error {
+	device, pull := strings.CutPrefix(c.Binding, "pull:")
+	if !ValidCapabilityKey(c.Key) || !ValidID(c.DefinitionID) || !pull || !namePattern.MatchString(device) || len(c.Ports) < 1 || len(c.Ports) > 32 {
+		return ErrInvalid
+	}
+	seen := map[string]bool{}
+	for _, port := range c.Ports {
+		if !validKey(port) || seen[port] {
+			return ErrInvalid
+		}
+		seen[port] = true
+	}
+	return nil
+}
+
+func (c Capability) Accepts(n Node) bool {
+	if c.Key != n.Capability || c.Binding != n.Binding || !strings.EqualFold(c.DefinitionID, n.DefinitionID) {
+		return false
+	}
+	if len(n.Links) == 0 {
+		return len(c.Ports) == 1 && c.Ports[0] == "image"
+	}
+	if len(n.Links) != len(c.Ports) {
+		return false
+	}
+	for _, l := range n.Links {
+		if !slices.Contains(c.Ports, l.Port) {
+			return false
+		}
+	}
+	return true
+}

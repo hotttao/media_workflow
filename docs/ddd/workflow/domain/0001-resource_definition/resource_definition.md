@@ -10,6 +10,8 @@ related_workflow: [registration, field_change, authoring, publication, resource_
 
 media_app 维护商品、人物等业务含义。应用或用户以 Protobuf IDL 注册通用结构，workflow 接收自包含描述符、根消息和规则。同一类型只维护一份当前声明，按稳定 `definition_id` 引用。业务方无需发版、选择版本或同时维护两套类型。实例内容和运行时证据分别归资源和执行领域。
 
+[当前 MCP 契约](../../../../spec/0002_workflow/0001_catalog.md)　登记、读取、列举、字段删除预检和提交已经可用。一般性结构变更与停用待实现。
+
 ## 能力清单
 
 | 能力 | 决定 | 接口 |
