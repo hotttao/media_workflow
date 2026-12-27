@@ -6,7 +6,7 @@ import {
   Layers3,
   Workflow,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Catalog, type Session } from "@/foundation/lib/catalog-api";
 import i18n from "@/foundation/lib/i18n";
@@ -29,6 +29,22 @@ export function Access({
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [client, setClient] = useState<Catalog>();
+  const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (workspace || typeof BroadcastChannel === "undefined") return;
+    const updates = new BroadcastChannel("media-workflow-session");
+    channel.current = updates;
+    updates.onmessage = (event) => {
+      if (event.data === "logout") {
+        setUser(null);
+        setError("");
+      }
+    };
+    return () => {
+      channel.current = null;
+      updates.close();
+    };
+  }, [workspace]);
   useEffect(() => {
     let active = true;
     const api = new Catalog(() => {
@@ -55,6 +71,7 @@ export function Access({
   const logout = async () => {
     try {
       await client.session("DELETE");
+      channel.current?.postMessage("logout");
       setUser(null);
       setError("");
     } catch {

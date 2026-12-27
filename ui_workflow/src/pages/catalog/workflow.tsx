@@ -312,12 +312,14 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
           {!embedded && (
             <button
               type="button"
-              aria-label={tr("catalog.signOut")}
+              className="wf-signout"
+              disabled={busy}
               onClick={() => {
-                if (!busy && canLeave()) void logout();
+                if (canLeave()) void logout();
               }}
             >
-              <LogOut />
+              <LogOut aria-hidden="true" />
+              {tr("catalog.signOut")}
             </button>
           )}
         </header>

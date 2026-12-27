@@ -122,6 +122,11 @@
 .wf-spacer {
 	flex: 1;
 }
+.wf-topbar .wf-signout {
+	flex-shrink: 0;
+	white-space: nowrap;
+	border-color: var(--line);
+}
 .wf-user {
 	max-width: 20ch;
 	overflow: hidden;
@@ -397,16 +402,21 @@
 		justify-self: start;
 	}
 }
-@container (max-width: 760px) {
+@container (max-width: 1120px) {
 	.wf-topbar {
-		padding: 10px 16px;
 		flex-wrap: wrap;
-		gap: 8px;
 	}
 	.wf-shell .wf-tabs {
 		order: 9;
 		flex-basis: 100%;
 		margin: 0;
+	}
+}
+@container (max-width: 760px) {
+	.wf-topbar {
+		padding: 10px 16px;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 	.wf-tabs button {
 		flex: 1;
@@ -445,6 +455,15 @@
 	.wf-topbar > .wf-mark {
 		width: 30px;
 		height: 30px;
+	}
+}
+@container (max-width: 420px) {
+	.wf-topbar .wf-signout svg {
+		display: none;
+	}
+	.wf-topbar {
+		padding-inline: 10px;
+		gap: 4px;
 	}
 }
 .wf-shell .wf-tabs {
