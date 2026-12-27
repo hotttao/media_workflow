@@ -10,10 +10,7 @@ test("completed isolated history video uses a readable candidate link in the bro
     "explicit completed history sample only; no writes",
   );
   const l = JSON.parse(
-    readFileSync(
-      resolve("../media_worker/.fixture-ui-resume-ledger.json"),
-      "utf8",
-    ),
+    readFileSync(resolve("../worker/.fixture-ui-resume-ledger.json"), "utf8"),
   );
   expect(l.completed).toBe(true);
   const response = await page.request.get(`/api/v1/jobs/${l.job}`);

@@ -2,7 +2,7 @@
 
 | 问题 | 首次记录 | 最近更新 | 进展 |
 |---|---|---|---|
-| [如何让素材管理成为使用方](0002_flow-abs.md) | 2026-12-25 | 2026-12-25 | 原文来自 media_infra 的 `docs/human/0010_media_workflow/0001_flow_abs.md` |
+| [如何让资产管理成为使用方](0002_flow-abs.md) | 2026-12-25 | 2026-12-25 | 原文来自 media_infra 的 `docs/human/0010_media_workflow/0001_flow_abs.md` |
 | [字段身份与生成方式](../../spec/0001_resource-workflow.md) | 2026-12-25 | 2026-12-26 | 已选择 Protobuf 字段号与动态描述符，生成方式和授权边界待评审 |
 | [Agent 画布与插件式 Worker](0003_agent-nodes.md) | 2026-12-26 | 2026-12-26 | 已核对 ComfyUI 后端。Web API 与本地拉取均需支持，节点发布与执行授权的关系待评审 |
 

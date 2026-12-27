@@ -1,9 +1,9 @@
 /**
- * media_workflow.template API client. Wraps foundation/lib/api-client (cookie
+ * workflow.template API client. Wraps foundation/lib/api-client (cookie
  * auth, onUnauthorized). Base path /api/v1 is prepended by the ApiClient.
  *
- * Routes per idl/media_workflow/template.proto +
- * media_workflow/biz/router/template:
+ * Routes per idl/workflow/template.proto +
+ * workflow/biz/router/template:
  *   POST   /templates                       -> CreateTemplateResponse
  *   GET    /templates/:id                   -> Template
  *   GET    /templates                       -> TemplatesPage
@@ -58,7 +58,9 @@ export async function getTemplate(id: string): Promise<Template> {
 }
 
 export async function listTemplateGrants(id: string): Promise<ResourceGrant[]> {
-  const result = await api.request<{items?: ResourceGrant[]}>(`/templates/${encodeURIComponent(id)}/grants`);
+  const result = await api.request<{ items?: ResourceGrant[] }>(
+    `/templates/${encodeURIComponent(id)}/grants`,
+  );
   return result.items ?? [];
 }
 

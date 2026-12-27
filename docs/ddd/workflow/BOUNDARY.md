@@ -1,6 +1,6 @@
 # 资源与流程服务边界
 
-[服务地图](../CONTEXT-MAP.md) · [术语](CONTEXT.md) · [原有能力](../../diff/media_workflow/migration.md)
+[服务地图](../CONTEXT-MAP.md) · [术语](CONTEXT.md) · [原有能力](../../diff/workflow/migration.md)
 
 同一服务内按变更原因分五个领域。Job 必须能在 media-agent 离线时独立完成。服务只知道声明、权限、输入、调用与产物，对产品、虚拟人、资产分类和具体模型参数的业务含义不做推断。
 

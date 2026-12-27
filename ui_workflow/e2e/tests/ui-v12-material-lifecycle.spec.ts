@@ -1,5 +1,5 @@
-import { expect, test } from "../fixtures/base";
 import { readFileSync } from "node:fs";
+import { expect, test } from "../fixtures/base";
 
 const zh = JSON.parse(readFileSync("src/locales/zh-CN.json", "utf8")) as {
   materialsList: { kind: Record<string, string> };
@@ -27,8 +27,8 @@ test("uploads, creates, edits and deletes an isolated material through the UI", 
   expect(kind).toBeTruthy();
   try {
     await page.goto("/");
-    await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
-    await page.getByRole("tab", { name: /^素材$|^Materials$/ }).click();
+    await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
+    await page.getByRole("tab", { name: /^资产$|^Assets$/ }).click();
     await page.getByRole("button", { name: /^新建$|^New$/ }).click();
     const create = page.getByRole("button", { name: /^创建$|^Create$/ });
     await expect(create).toBeDisabled();
@@ -37,7 +37,7 @@ test("uploads, creates, edits and deletes an isolated material through the UI", 
       .fill("ai_clothing");
     await page.getByRole("textbox", { name: /^名称$|^Name$/ }).fill(name);
     await page
-      .getByRole("combobox", { name: /^资源类别$|^Material type$/ })
+      .getByRole("combobox", { name: /^资源类别$|^Asset type$/ })
       .click();
     const kindLabel =
       (zh.materialsList.kind as Record<string, string>)[kind!.name] ||
@@ -48,7 +48,7 @@ test("uploads, creates, edits and deletes an isolated material through the UI", 
         response.request().method() === "POST" &&
         response.url().includes("/library-objects:upload"),
     );
-    await page.getByLabel(/^素材图片$|^Material image$/).setInputFiles({
+    await page.getByLabel(/^资产图片$|^Asset image$/).setInputFiles({
       name: "ui-probe.png",
       mimeType: "image/png",
       buffer: Buffer.from(
@@ -93,9 +93,7 @@ test("uploads, creates, edits and deletes an isolated material through the UI", 
         { timeout: 60000 },
       )
       .toBeGreaterThan(0);
-    await page
-      .getByRole("button", { name: /^编辑素材$|^Edit material$/ })
-      .click();
+    await page.getByRole("button", { name: /^编辑资产$|^Edit asset$/ }).click();
     const description = "Isolated UI upload and editing probe";
     await page
       .getByRole("textbox", { name: /^描述$|^Description$/ })
@@ -113,7 +111,7 @@ test("uploads, creates, edits and deletes an isolated material through the UI", 
     expect(saved.ok()).toBe(true);
     expect((await saved.json()).description).toBe(description);
     await page
-      .getByRole("button", { name: /^删除素材$|^Delete material$/ })
+      .getByRole("button", { name: /^删除资产$|^Delete asset$/ })
       .click();
     const removed = page.waitForResponse(
       (result) =>

@@ -99,7 +99,7 @@ const standaloneConfig: UserConfig = {
           "/.well-known/ory/webauthn.js",
         ].map((path) => [path, { target: gatewayTarget, changeOrigin: true }]),
       ),
-      // media_materials (8003): materials resources CRUD
+      // assets (8003): asset management
       "/api/v1/materials": {
         target: gatewayTarget,
         changeOrigin: true,
@@ -124,7 +124,7 @@ const standaloneConfig: UserConfig = {
         target: gatewayTarget,
         changeOrigin: true,
       },
-      // media_workflow (8002): workflow/template/job + auth (OAuth via media_auth 8001)
+      // workflow (8002): workflow/template/job + auth (OAuth via media_auth 8001)
       "/api/v1/workflows": {
         target: gatewayTarget,
         changeOrigin: true,

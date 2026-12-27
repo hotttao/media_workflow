@@ -209,10 +209,23 @@
 		"saved": "Access command saved. The server still determines actual access."
 	},
 	"capability": {
-		"method": {"t2i":"Text to image","i2i":"Image to image","t2v":"Text to video","i2v":"Image to video"},
-		"type": {"first_frame_prompt":"First frame and prompt","multi_image_prompt":"Multiple images and prompt","text_prompt":"Text prompt"},
-		"media": {"IMAGE":"Image","VIDEO":"Video","TEXT":"Text"},
-		"input": {"string":"Text","resource_ref":"Media reference","resource_ref_list":"Media list"},
+		"method": {
+			"t2i": "Text to image",
+			"i2i": "Image to image",
+			"t2v": "Text to video",
+			"i2v": "Image to video"
+		},
+		"type": {
+			"first_frame_prompt": "First frame and prompt",
+			"multi_image_prompt": "Multiple images and prompt",
+			"text_prompt": "Text prompt"
+		},
+		"media": { "IMAGE": "Image", "VIDEO": "Video", "TEXT": "Text" },
+		"input": {
+			"string": "Text",
+			"resource_ref": "Media reference",
+			"resource_ref_list": "Media list"
+		},
 		"choose": "Choose a published capability and version",
 		"empty": "No published generation capabilities.",
 		"executionTarget": "Execution target",
@@ -269,7 +282,7 @@
 		"fields": {
 			"product": "Product",
 			"character": "Virtual IP",
-			"movement": "Movement material",
+			"movement": "Movement asset",
 			"pose": "Pose reference",
 			"scene": "Scene reference"
 		},
@@ -429,7 +442,7 @@
 		"generationHint": "Published template, single accepted result",
 		"inputSources": "Input types",
 		"inputHint": "Bind inputs inside a step. No additional input node is created.",
-		"material": "Material",
+		"material": "Asset",
 		"asset": "Generated asset",
 		"product": "Product",
 		"virtualIP": "Virtual IP",
@@ -562,7 +575,7 @@
 	},
 	"pages": {
 		"materials": {
-			"title": "Materials"
+			"title": "Assets"
 		},
 		"workflow": {
 			"title": "Workflow"
@@ -612,7 +625,7 @@
 		"status": { "active": "Active", "archived": "Archived" }
 	},
 	"nav": {
-		"materials": "Materials",
+		"materials": "Assets",
 		"workflow": "Workflow",
 		"virtualIps": "Virtual IPs",
 		"products": "Products",
@@ -631,15 +644,15 @@
 		"showPassword": "Show password",
 		"hidePassword": "Hide password",
 		"signIn": "Sign in",
-		"signInHint": "Sign in to use Materials and Workflow.",
+		"signInHint": "Sign in to use Assets and Workflow.",
 		"expired": "This authentication form has expired. Please try again.",
 		"loadError": "Unable to load the authentication form",
 		"failed": "Authentication failed. Please try again.",
 		"introduction": "Product introduction",
 		"creativeOperations": "Creative operations",
 		"heroTitle": "Turn ideas into repeatable media workflows.",
-		"heroDescription": "Keep materials, generation steps, reviews, and team access in one focused workspace.",
-		"sharedMaterials": "Shared materials",
+		"heroDescription": "Keep assets, generation steps, reviews, and team access in one focused workspace.",
+		"sharedMaterials": "Shared assets",
 		"sharedMaterialsHint": "Organized assets for every team.",
 		"visibleWorkflows": "Visible workflows",
 		"visibleWorkflowsHint": "Clear steps, reviews, and results.",
@@ -678,16 +691,16 @@
 		}
 	},
 	"materialsList": {
-		"title": "Material library",
+		"title": "Asset library",
 		"description": "Reusable visual references and prompts for content generation.",
-		"search": "Search materials",
+		"search": "Search assets",
 		"type": "Type",
 		"allTypes": "All types",
-		"empty": "Your material library is empty",
+		"empty": "Your asset library is empty",
 		"emptyHint": "Add a scene, pose, reference image, or prompt to get started.",
-		"noMatch": "No materials match your filters.",
-		"error": "Unable to load materials",
-		"fallback": "Reusable material",
+		"noMatch": "No assets match your filters.",
+		"error": "Unable to load assets",
+		"fallback": "Reusable asset",
 		"library": "library",
 		"delete": "Delete {{name}}",
 		"kind": {
@@ -705,20 +718,20 @@
 		}
 	},
 	"materialForm": {
-		"createTitle": "New material",
-		"editTitle": "Edit material",
+		"createTitle": "New asset",
+		"editTitle": "Edit asset",
 		"basic": "Basic information",
-		"basicHint": "Use these fields to find, categorize, and describe this material.",
-		"kind": "Material type",
+		"basicHint": "Use these fields to find, categorize, and describe this asset.",
+		"kind": "Asset type",
 		"chooseKind": "Choose a type",
 		"name": "Name",
 		"description": "Description",
 		"prompt": "Prompt",
-		"promptHint": "Prompt used when generating or using this material",
-		"contentTitle": "Material content",
+		"promptHint": "Prompt used when generating or using this asset",
+		"contentTitle": "Asset content",
 		"contentHint": "Upload media or enter text. At least one is required.",
 		"video": "Reference movement video",
-		"image": "Material image",
+		"image": "Asset image",
 		"movementContent": "Movement description",
 		"textContent": "Text content",
 		"movementTitle": "Movement details",
@@ -734,23 +747,23 @@
 		"jsonError": "Invalid JSON"
 	},
 	"materialDetail": {
-		"notFound": "Material not found.",
-		"back": "Back to materials",
-		"edit": "Edit material",
-		"type": "Material",
-		"noDescription": "No description has been added to this material.",
+		"notFound": "Asset not found.",
+		"back": "Back to assets",
+		"edit": "Edit asset",
+		"type": "Asset",
+		"noDescription": "No description has been added to this asset.",
 		"scope": "Business scope",
 		"owner": "Owner",
 		"createdAt": "Created",
 		"updatedAt": "Last updated",
 		"prompt": "Generation prompt",
 		"promptHint": "Creative instructions available to workflows",
-		"textHint": "Text carried directly by this material",
+		"textHint": "Text carried directly by this asset",
 		"metadata": "Extended properties",
 		"metadataHint": "Additional information outside stable fields",
-		"management": "Manage material",
-		"managementHint": "Deleted materials cannot be selected by new workflows",
-		"delete": "Delete material"
+		"management": "Manage asset",
+		"managementHint": "Deleted assets cannot be selected by new workflows",
+		"delete": "Delete asset"
 	},
 	"uploadField": {
 		"scopeFirst": "Enter a Scope before selecting media",

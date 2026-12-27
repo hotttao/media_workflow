@@ -49,7 +49,7 @@
 ### 领域类型色(输入类型 / Resource Type 标签)
 | 类型 | 色 | 说明 |
 |---|---|---|
-| material | `#3E9E5C` | 物理素材 |
+| material | `#3E9E5C` | 物理资产 |
 | asset | `#3D66C2` | 生成物 |
 | product | `#B26A0A` | 商品 |
 | virtual_ip | `#C2507E` | 虚拟IP |
@@ -74,7 +74,7 @@
 ## 5. 组件规范
 
 ### 顶部导航(所有页)
-白色悬浮条(`mx-6 mt-4 rounded-[18px] h-[54px]`):黄块 logo + 产品名 + 一级页签(素材库/工作流)+ 搜索 + 头像。**不用深色导航**。
+白色悬浮条(`mx-6 mt-4 rounded-[18px] h-[54px]`):黄块 logo + 产品名 + 一级页签(资产库/工作流)+ 搜索 + 头像。**不用深色导航**。
 
 ### 子导航(工作流域)
 导航下 `h-11` 行:工作流 / 模板 / 任务,激活项炭黑 600 字重 + **黄色 2px 下划线**。
@@ -104,7 +104,7 @@ Product/Asset/Job 详情 = 独立子页(`DetailPage` 布局),**不是弹窗**;�
 | ux-03 工作流 · 编辑器 | workflow/edit | FlowGram 画布 + 模板选择浮层 + 步骤配置 |
 | ux-14 模板 · 列表 | template/list | 表格 + 状态/输出形态筛选 |
 | ux-15 任务 · 列表 | job/list | Job 状态徽章 + StepRun 进度 + 可取消操作 |
-| ux-13 素材库 · Product 详情 | materials/product/show | 真实 show.tsx 全字段 + 归属工作流 + 使用记录 |
+| ux-13 资产库 · Product 详情 | materials/product/show | 真实 show.tsx 全字段 + 归属工作流 + 使用记录 |
 
 ## 7. DDD 对齐红线(实现时必须遵守)
 

@@ -1,9 +1,9 @@
 /**
- * media_materials VirtualIp API client. Wraps foundation/lib/api-client
+ * assets VirtualIp API client. Wraps foundation/lib/api-client
  * (cookie auth, onUnauthorized). Base path /api/v1 is prepended by ApiClient.
  *
- * Routes per idl/media_materials/virtual_ip.proto +
- * media_materials/biz/handler/virtual_ip/virtual_ip_service.go.
+ * Routes per idl/assets/virtual_ip.proto +
+ * legacy/assets/biz/handler/virtual_ip/virtual_ip_service.go.
  */
 import { api } from "@/foundation/lib/api-client";
 import type {

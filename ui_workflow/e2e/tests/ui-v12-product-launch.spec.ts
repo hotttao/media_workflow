@@ -81,7 +81,7 @@ test("product launches an instance-scoped run draft and never overwrites a clear
     const product = items[0];
     expect(product.id).toBeTruthy();
     await openStandaloneApp(page);
-    await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
+    await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
     await page.getByRole("tab", { name: /^商品$|^Products$/ }).click();
     await page
       .getByRole("textbox", {
@@ -119,7 +119,7 @@ test("product launches an instance-scoped run draft and never overwrites a clear
     await field
       .getByRole("button", { name: /^清除选择$|^Clear selection$/ })
       .click();
-    await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
+    await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
     await page.getByRole("button", { name: /^工作流$|^Workflow$/ }).click();
     await expect(selectedProduct).toHaveAttribute("aria-pressed", "false");
     const jobsResponse = await page.request.get(

@@ -1,7 +1,7 @@
 /**
  * Plugin entry (built as an IIFE bundle, VITE_TARGET=plugin).
  *
- * Registers the materials app as a workspace panel. Each panel is wrapped in
+ * Registers the assets app as a workspace panel. Each panel is wrapped in
  * a plugin-local QueryProvider (per docs/plan/ui_workflow.md §4.3 方案 C -
  * window.tos does not expose react-query, so the plugin carries its own copy
  * + QueryClient; cache is intentionally isolated from the host's).
@@ -51,7 +51,7 @@ installStyles();
 
 registerPanel({
   id: "media_materials",
-  label: () => i18n.t("pages.materials.title", { defaultValue: "Materials" }),
+  label: () => i18n.t("pages.materials.title", { defaultValue: "Assets" }),
   component: withQueryProvider(MaterialsApp),
 });
 

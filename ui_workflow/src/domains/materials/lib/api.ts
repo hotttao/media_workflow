@@ -1,8 +1,8 @@
 /**
- * media_materials API client. Wraps foundation/lib/api-client (cookie auth,
+ * assets API client. Wraps foundation/lib/api-client (cookie auth,
  * onUnauthorized). Base path /api/v1 is prepended by the ApiClient.
  *
- * Routes per docs/ddd/media_materials/domain/* + media_materials/biz/router.
+ * Routes per docs/ddd/assets/domain/* + legacy/assets/biz/router.
  */
 import { api } from "@/foundation/lib/api-client";
 import type {

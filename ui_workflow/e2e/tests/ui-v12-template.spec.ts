@@ -1,5 +1,5 @@
-import { expect, openStandaloneApp, test } from "../fixtures/base";
 import type { Template } from "../../src/domains/templates/types";
+import { expect, openStandaloneApp, test } from "../fixtures/base";
 
 test("template mapping editing keeps slot references and unsaved draft across apps", async ({
   page,
@@ -85,7 +85,7 @@ test("template mapping editing keeps slot references and unsaved draft across ap
   await page.screenshot({
     path: "/tmp/media-agent-v12-template-editor-live.png",
   });
-  await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
+  await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
   await page.getByRole("button", { name: /^工作流$|^Workflow$/ }).click();
   await expect(prompt).toHaveValue(changed);
   await expect(firstReference).toHaveValue(secondSlot);

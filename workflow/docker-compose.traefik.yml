@@ -1,0 +1,13 @@
+services:
+  workflow:
+    networks:
+    - media-net
+    labels:
+    - traefik.enable=true
+    - traefik.http.routers.workflow.rule=PathPrefix(`/api/v1/workflows`) ||
+      PathPrefix(`/api/v1/templates`) || PathPrefix(`/api/v1/jobs`) || PathPrefix(`/api/v1/step-runs`) || PathPrefix(`/api/v1/historical-video-pushes`)
+    - traefik.http.routers.workflow.entrypoints=web
+    - traefik.http.services.workflow.loadbalancer.server.port=8002
+networks:
+  media-net:
+    external: true

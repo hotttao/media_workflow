@@ -337,7 +337,7 @@ Avoid keywords like "create", "edit", "delete" in test data names (e.g., `test-w
 
 ## 单条 Workflow 真实执行门禁
 
-`E2E_SINGLE_WORKFLOW_STAGE=submit` 运行 `e2e/tests/workflow-single-execution.spec.ts --grep 'submit one'`：审计全部当前User任务，在现有授权Workspace创建隔离定义，UI选择输入并只提交一次。独立私有账本位于 `media_worker/.fixture-ui-single-ledger.json`（0600，已忽略），避免 Playwright 清理 test-results 后丢失原 Job。账本已记 submitStarted 时不得重新提交；未知响应只读查询原意图/隔离定义，不删除账本绕过保护。
+`E2E_SINGLE_WORKFLOW_STAGE=submit` 运行 `e2e/tests/workflow-single-execution.spec.ts --grep 'submit one'`：审计全部当前User任务，在现有授权Workspace创建隔离定义，UI选择输入并只提交一次。独立私有账本位于 `worker/.fixture-ui-single-ledger.json`（0600，已忽略），避免 Playwright 清理 test-results 后丢失原 Job。账本已记 submitStarted 时不得重新提交；未知响应只读查询原意图/隔离定义，不删除账本绕过保护。
 
 随后按 `TestProviderCapabilityFixtureConfig` 为该已确认 Job 准备私有结果配置，在测试进程外启动客户端 provider_fixture，再以 `E2E_SINGLE_WORKFLOW_STAGE=review` 运行同文件 `--grep 'review the original' --timeout=600000`。UI验证两候选审批、反馈再生成、always策略单候选审批和四产物；只归档本次模板/Workflow，保留成功 Job 与产物。完成后停止测试客户端，不关业务服务。不启动历史待继续队列，不在E2E内fake Worker或调用真实厂商。
 

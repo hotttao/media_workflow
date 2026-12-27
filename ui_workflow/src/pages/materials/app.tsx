@@ -1,6 +1,6 @@
 /**
  * MaterialsApp - the reusable app unit for both standalone (Desktop slot) and
- * plugin (registerPanel) modes. One panel covers all media_materials resources;
+ * plugin (registerPanel) modes. One panel covers all assets resources;
  * a resource Tabs in the body switches between Material / VirtualIp / Product /
  * AssetKind / GeneratedAsset. Internal view switching (list/show/create/edit)
  * via instance state (NOT react-router) - see docs/plan/ui_workflow.md §3.1.

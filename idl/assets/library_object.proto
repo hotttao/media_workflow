@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package media_materials.library_object;
+
+import "api.proto";
+import "google/api/annotations.proto";
+
+option go_package = "assets/library_object";
+
+service LibraryObjectService {
+  rpc PrepareInternalLibraryObjectUpload(PrepareInternalLibraryObjectUploadReq) returns (PrepareInternalLibraryObjectUploadResp) {
+    option (google.api.http) = { post: "/api/internal/v1/library-objects:prepareUpload" body: "*" };
+    option (api.post) = "/api/internal/v1/library-objects:prepareUpload";
+  }
+  rpc UploadLibraryObject(UploadLibraryObjectReq) returns (UploadLibraryObjectResp) {
+    option (google.api.http) = { post: "/api/v1/library-objects:upload" };
+    option (api.post) = "/api/v1/library-objects:upload";
+  }
+  rpc ResolveLibraryObject(ResolveLibraryObjectReq) returns (ResolveLibraryObjectResp) {
+    option (google.api.http) = { get: "/api/v1/library-objects:resolve" };
+    option (api.get) = "/api/v1/library-objects:resolve";
+  }
+  rpc ResolveInternalLibraryObject(ResolveLibraryObjectReq) returns (ResolveLibraryObjectResp) {
+    option (google.api.http) = { get: "/api/internal/v1/library-objects:resolve" };
+    option (api.get) = "/api/internal/v1/library-objects:resolve";
+  }
+}
+
+message PrepareInternalLibraryObjectUploadReq {
+  string organization_id = 1;
+  string scope = 2;
+  string upload_key = 3;
+  string content_type = 4;
+  int64 size_bytes = 5;
+  string checksum_sha256 = 6;
+  string content_md5 = 7;
+}
+message PrepareInternalLibraryObjectUploadResp {
+  string object_path = 1;
+  string upload_url = 2;
+  map<string,string> headers = 3;
+  int64 expires_at = 4;
+  bool already_uploaded = 5;
+}
+
+message ResolveLibraryObjectReq {
+  string organization_id = 1 [(api.query) = "organization_id"];
+  string object_path = 2 [(api.query) = "object_path"];
+}
+
+message ResolveLibraryObjectResp {
+  string url = 1;
+  int64 expires_at = 2;
+  string content_type = 3;
+  int64 size_bytes = 4;
+  // Immutable content digest from trusted object metadata; empty when absent.
+  string checksum_sha256 = 5;
+}
+
+message UploadLibraryObjectReq {
+  string organization_id = 1 [(api.query) = "organization_id"];
+  string scope = 2 [(api.query) = "scope"];
+  string purpose = 3 [(api.query) = "purpose"];
+  string idempotency_key = 4 [(api.header) = "Idempotency-Key"];
+}
+
+message UploadLibraryObjectResp {
+  string object_path = 1;
+  int64 size_bytes = 2;
+  string content_type = 3;
+  string checksum = 4;
+}

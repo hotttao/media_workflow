@@ -1,8 +1,8 @@
 /**
- * media_workflow Execution domain types (Job + StepRun).
+ * workflow Execution domain types (Job + StepRun).
  *
- * Field shapes confirmed against idl/media_workflow/job.proto (JobService).
- * Like media_materials entities, Job/StepRun are flat rows - no k8s-style
+ * Field shapes confirmed against idl/workflow/job.proto (JobService).
+ * Like assets entities, Job/StepRun are flat rows - no k8s-style
  * Metadata/Spec/Status wrapping. Timestamps are int64 in the proto but typed
  * as string here (serialized as string to preserve precision, matching the
  * Material convention - see domains/generated-assets/types.ts).
@@ -10,7 +10,7 @@
  * Status enums union the proto wire values (pending/running/need_confirm/
  * succeeded/failed/cancelled for Job; pending/running/succeeded/failed/
  * skipped/blocked/claimed/need_confirm for StepRun) with the doc's text state
- * machine (docs/ddd/media_workflow/domain/0003-execution/execution.md).
+ * machine (docs/ddd/workflow/domain/0003-execution/execution.md).
  */
 
 // ── JobInput bundle (self-contained; proto message JobInput) ─────────────

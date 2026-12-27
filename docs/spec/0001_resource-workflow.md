@@ -1,6 +1,6 @@
 # 0001　资源声明、能力调用与 Workflow 独立接入
 
-**评审稿**　2026-12-26 · [需求](../human/0001_resource-workflow/0002_flow-abs.md) · [服务地图](../ddd/CONTEXT-MAP.md) · [迁移与取证](../diff/media_workflow/migration.md)
+**评审稿**　2026-12-26 · [需求](../human/0001_resource-workflow/0002_flow-abs.md) · [服务地图](../ddd/CONTEXT-MAP.md) · [迁移与取证](../diff/workflow/migration.md)
 
 **已确认**　采用全新设计。资源 IDL 使用 Protobuf 字段号与动态描述符。从空库和新接口开始验收。旧接口、数据库、数据、Worker 协议及 UI 均无兼容或迁移要求。目标是面向 Agent 的插件式工作流。用户可自定义资源、发布 Worker 节点，Agent 通过 MCP 编辑画布。执行端通过 Web API 接入，也能由用户在本地拉取任务。下述领域拆分和业务规则为建议。文中 ID、方法名与记录为设计示例，实际可运行范围见[仓库首页](../../README.md)。
 

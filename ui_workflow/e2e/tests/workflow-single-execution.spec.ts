@@ -1,20 +1,20 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, openStandaloneApp, test } from "../fixtures/base";
 import { fromWire } from "../../src/domains/workflows/lib/api";
 import { runInputGroups } from "../../src/pages/workflow/job/run-input-groups";
+import { expect, openStandaloneApp, test } from "../fixtures/base";
 
-// Operator launches media_worker between these two gates. No embedded Worker,
+// Operator launches worker between these two gates. No embedded Worker,
 // repeated Submit, borrowed definition edits or automatic historical Resume.
 const recovery = ["true", "rerun"].includes(
   process.env.E2E_WORKFLOW_RECOVERY ?? "",
 );
 const ledgerPath = resolve(
   process.env.E2E_WORKFLOW_RECOVERY === "rerun"
-    ? "../media_worker/.fixture-ui-rerun-ledger.json"
+    ? "../worker/.fixture-ui-rerun-ledger.json"
     : recovery
-      ? "../media_worker/.fixture-ui-recovery-ledger.json"
-      : "../media_worker/.fixture-ui-single-ledger.json",
+      ? "../worker/.fixture-ui-recovery-ledger.json"
+      : "../worker/.fixture-ui-single-ledger.json",
 );
 type Ledger = {
   name: string;

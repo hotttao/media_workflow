@@ -1,7 +1,7 @@
 /**
- * media_materials.asset_kind domain types.
+ * assets.asset_kind domain types.
  *
- * Field shapes from idl/media_materials/asset_kind.proto +
+ * Field shapes from idl/assets/asset_kind.proto +
  * idl/common/media_type.proto. Flat row (no Metadata/Spec/Status wrapping):
  * asset_kind is a global registry, not a k8s-style object.
  *

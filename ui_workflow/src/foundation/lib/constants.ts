@@ -2,8 +2,8 @@
  * Shared constants.
  *
  * Traefik routes /api/v1/{materials,products,virtual-ips,asset-kinds,
- * generated-assets} to media_materials and /api/v1/{workflows,templates,jobs,
- * step-runs} to media_workflow. Both services share the same JWT_SECRET and
+ * generated-assets} to assets and /api/v1/{workflows,templates,jobs,
+ * step-runs} to workflow. Both services share the same JWT_SECRET and
  * mw_token cookie domain, so one OAuth login (via /api/v1/auth/* on either
  * service) authenticates both.
  */

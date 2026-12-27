@@ -1,17 +1,17 @@
 /**
- * media_materials.asset_kind API client. Wraps foundation/lib/api-client
+ * assets.asset_kind API client. Wraps foundation/lib/api-client
  * (cookie auth, onUnauthorized). Base path /api/v1 is prepended by the
  * ApiClient.
  *
- * Routes per idl/media_materials/asset_kind.proto.
+ * Routes per idl/assets/asset_kind.proto.
  */
 import { api } from "@/foundation/lib/api-client";
 import type {
-  AssetKindResourceType,
-  AssetKindMediaType,
-  AssetKindStatus,
   AssetKind,
   AssetKindInput,
+  AssetKindMediaType,
+  AssetKindResourceType,
+  AssetKindStatus,
   AssetKindsPage,
   AssetKindUpdateInput,
   ListAssetKindsParams,

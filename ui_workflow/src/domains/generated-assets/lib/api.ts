@@ -1,9 +1,9 @@
 /**
- * media_materials/generated_asset API client. Wraps foundation/lib/api-client
+ * assets/generated_asset API client. Wraps foundation/lib/api-client
  * (cookie auth, onUnauthorized). Base path /api/v1 is prepended by the ApiClient.
  *
- * Routes per idl/media_materials/generated_asset.proto. GeneratedAsset is
- * read-only on the frontend (created by media_workflow execution via the
+ * Routes per idl/assets/generated_asset.proto. GeneratedAsset is
+ * read-only on the frontend (created by workflow execution via the
  * internal `UpsertGeneratedAsset` RPC), so only list/get/delete are exposed.
  */
 import { api } from "@/foundation/lib/api-client";

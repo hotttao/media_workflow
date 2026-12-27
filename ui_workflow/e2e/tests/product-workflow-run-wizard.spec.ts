@@ -9,13 +9,21 @@ test("product opens a prefilled canvas run and cancellation returns to that prod
   const summaries = await (
     await page.request.get("/api/v1/workflows?page_size=200")
   ).json();
-  let workflow;
+  let workflow:
+    | {
+        name: string;
+        organization_id?: string;
+        scope: string;
+        input_schema: { entries: { name: string; resource_type: string }[] };
+      }
+    | undefined;
   for (const item of summaries.items) {
     const response = await page.request.get(`/api/v1/workflows/${item.id}`);
     if (!response.ok()) continue;
     const candidate = await response.json();
     if (
-      candidate.status === 2 && candidate.publication_status === "registered" &&
+      candidate.status === 2 &&
+      candidate.publication_status === "registered" &&
       candidate.allowed_actions?.includes("run") &&
       candidate.input_schema?.entries?.some(
         (entry: { resource_type: string }) => entry.resource_type === "PRODUCT",
@@ -47,7 +55,7 @@ test("product opens a prefilled canvas run and cancellation returns to that prod
     )
       submissions++;
   });
-  await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
+  await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
   await page.getByRole("tab", { name: /^商品$|^Products$/ }).click();
   await page
     .getByRole("textbox", {
@@ -85,6 +93,7 @@ test("product opens a prefilled canvas run and cancellation returns to that prod
   const productEntry = workflow.input_schema.entries.find(
     (entry: { resource_type: string }) => entry.resource_type === "PRODUCT",
   );
+  if (!productEntry) throw new Error("Missing product workflow input");
   const field = page.getByRole("region", {
     name: productEntry.name,
     exact: true,

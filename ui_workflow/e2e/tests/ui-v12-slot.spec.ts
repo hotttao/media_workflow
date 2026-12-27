@@ -13,7 +13,7 @@ test("v1.2 keeps application view when switching standalone slots", async ({
   await page
     .getByRole("textbox", { name: /^搜索名称$|^Search by name$/ })
     .fill("slot-state-check");
-  await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
+  await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
   await expect(
     page.getByRole("tab", { name: /^商品$|^Products$/ }),
   ).toBeVisible();

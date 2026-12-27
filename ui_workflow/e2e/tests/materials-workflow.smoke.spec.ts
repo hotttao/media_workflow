@@ -1,6 +1,6 @@
 import { expect, test } from "../fixtures/base";
 
-test.describe("Materials and Workflow shell", () => {
+test.describe("Assets and Workflow shell", () => {
   test("shows the authenticated company scope and both applications", {
     tag: "@C900001",
   }, async ({ page }) => {
@@ -10,7 +10,7 @@ test.describe("Materials and Workflow shell", () => {
     ).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Applications" }),
-    ).toContainText("Materials");
+    ).toContainText("Assets");
     await expect(
       page.getByRole("navigation", { name: "Applications" }),
     ).toContainText("Workflow");
@@ -21,13 +21,13 @@ test.describe("Materials and Workflow shell", () => {
     ).toBeVisible();
     await expect(
       page
-        .getByText("No materials yet.")
+        .getByText("Your asset library is empty")
         .or(page.getByRole("columnheader", { name: "Name" })),
     ).toBeVisible();
-    await expect(page.getByText(/Unable to load materials:/)).toHaveCount(0);
+    await expect(page.getByText(/Unable to load assets/)).toHaveCount(0);
   });
 
-  test("switches from Materials to Workflow and loads the workflow resource tabs", {
+  test("switches from Assets to Workflow and loads the workflow resource tabs", {
     tag: "@C900002",
   }, async ({ page }) => {
     await page.goto("/");

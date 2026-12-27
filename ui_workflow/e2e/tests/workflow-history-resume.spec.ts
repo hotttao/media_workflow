@@ -1,9 +1,9 @@
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createHash } from "node:crypto";
 import { expect, openStandaloneApp, test } from "../fixtures/base";
 
-const path = resolve("../media_worker/.fixture-ui-resume-ledger.json");
+const path = resolve("../worker/.fixture-ui-resume-ledger.json");
 const prefix = (d: {
   step_runs: {
     origin: string;

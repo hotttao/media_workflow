@@ -1,6 +1,6 @@
 # Media Workflow
 
-[设计评审](docs/spec/0001_resource-workflow.md) · [服务地图](docs/ddd/CONTEXT-MAP.md) · [五个领域](docs/ddd/workflow/BOUNDARY.md) · [旧代码来源](docs/diff/media_workflow/migration.md)
+[设计评审](docs/spec/0001_resource-workflow.md) · [服务地图](docs/ddd/CONTEXT-MAP.md) · [五个领域](docs/ddd/workflow/BOUNDARY.md) · [旧代码来源](docs/diff/workflow/migration.md)
 
 目标是让用户发布资源类型和 Worker 节点，让 Agent 通过 MCP 与用户共同编辑一张画布。执行端可以是远端 Web API，也可以在用户本机拉取任务。media-workflow 只负责资源、编排、调度与存储。新设计没有旧版兼容目标。
 
@@ -10,10 +10,10 @@
 
 | 目录 | 职责 |
 |---|---|
-| [workflow](media_workflow/) | 维护资源声明、节点、流程和作业，核验产物及其来源 |
-| [worker](media_worker/) | 执行获授权的节点，处理供应商调用和本地任务 |
+| [workflow](workflow/) | 维护资源声明、节点、流程和作业，核验产物及其来源 |
+| [worker](worker/) | 执行获授权的节点，处理供应商调用和本地任务 |
 
-**资产管理是 [media-agent 的子域](docs/ddd/assets/BOUNDARY.md)。** 本仓库的 [旧资产代码](media_materials/) 只作旧版迁移样本，保留在 Go 工作区是为了跑旧版联调测试。运营人员在资产库选商品，流程通过资源 ID 读取本次选用的输入。本机 worker 主动领取任务，独立管理适配器的 Compose 服务名为 `worker-mcp`。平台目录的服务 ID 仍为 `media-workflow`。新系统从空库验收，无需启动旧服务或导入历史数据。[基线记录](docs/diff/media_workflow/migration.md)只说明样本来源。
+**资产管理是 [media-agent 的子域](docs/ddd/assets/BOUNDARY.md)。** 本仓库的 [legacy/assets](legacy/assets/) 只作旧版迁移样本，保留在 Go 工作区是为了跑旧版联调测试。运营人员在资产库选商品，流程通过资源 ID 读取本次选用的输入。服务目录和 Go 模块末段使用上表名称。本机 worker 主动领取任务，独立管理适配器的 Compose 服务名为 `worker-mcp`。平台目录的服务 ID 仍为 `media-workflow`。新系统从空库验收，无需启动旧服务或导入历史数据。[基线记录](docs/diff/workflow/migration.md)只说明样本来源。
 
 ## 先看一条链路
 
@@ -24,14 +24,14 @@
 从仓库根目录执行，使用 Go 1.26.3、支持 proto3 optional 的 protoc 和 Python 3。两个终端分别运行下面的命令。
 
 ```sh
-go run ./media_workflow/cmd/binding_preview
+go run ./workflow/cmd/binding_preview
 ```
 
 ```sh
 python3 deploy/scripts/0001_tests/0001_binding_preview.py
 ```
 
-脚本将 [writing.proto](examples/writing.proto) 编译为描述符，通过 `POST /mcp` 完成握手、发现和 `preview_workflow_bindings` 调用。测试 `Brief.#1 → DraftRequest.#10` 及其余三个投影，检查混合结果、重复 ID、空批和空映射。服务默认监听 `127.0.0.1:18092`。只支持单个无 import 的 proto3 文件、显式 optional 的平面标量和完整目标赋值，单批 1 到 8 项。约束见[输入 Schema](media_workflow/biz/handler/binding_preview/input.json)。
+脚本将 [writing.proto](examples/writing.proto) 编译为描述符，通过 `POST /mcp` 完成握手、发现和 `preview_workflow_bindings` 调用。测试 `Brief.#1 → DraftRequest.#10` 及其余三个投影，检查混合结果、重复 ID、空批和空映射。服务默认监听 `127.0.0.1:18092`。只支持单个无 import 的 proto3 文件、显式 optional 的平面标量和完整目标赋值，单批 1 到 8 项。约束见[输入 Schema](workflow/biz/handler/binding_preview/input.json)。
 
 [ServiceSpec](deploy/0001_platform/0001_service.yaml) 已通过平台 `servicespec.Parse` 校验。示例域名尚未发布。生产接入还需要真实 HTTPS 端点、业务身份、服务发布授权和工作区绑定。只有声明的试算工具可在本地调用，未切换平台目录或任何真实工作区。
 
@@ -40,16 +40,16 @@ python3 deploy/scripts/0001_tests/0001_binding_preview.py
 | 位置 | 说明 |
 |---|---|
 | `1094dba` | 旧 Workflow、Worker、UI、S3 相关代码和测试的原样快照。`git diff --stat 1094dba..HEAD` 查看后续变化 |
-| [media_workflow](media_workflow/) | 根进程仍是迁入的旧业务。`cmd/binding_preview` 是独立新入口，不依赖旧服务配置 |
-| [internal/objectstorage](internal/objectstorage/) | 从旧素材模块提取的 S3 适配器。已用临时 SeaweedFS 检查条件写、冲突、预签名读写 |
-| [media_worker](media_worker/) · [media_materials](media_materials/) | 供迁移对照。以临时 PostgreSQL、Conductor 和 SeaweedFS 验证过[两项内部执行与结果复用测试](media_workflow/e2e/result_reuse_roundtrip_test.go) |
-| [ui_workflow](ui_workflow/) | 迁入的独立站点和插件，依赖原平台及素材接口，未接入新模型。使用锁定依赖验证了两个构建目标和 148 个单元测试 |
+| [workflow](workflow/) | 根进程仍是迁入的旧业务。`cmd/binding_preview` 是独立新入口，不依赖旧服务配置 |
+| [internal/objectstorage](internal/objectstorage/) | 从旧资产模块提取的 S3 适配器。已用临时 SeaweedFS 检查条件写、冲突、预签名读写 |
+| [worker](worker/) · [旧资产样本](legacy/assets/) | 供迁移对照。以临时 PostgreSQL、Conductor 和 SeaweedFS 验证过[两项内部执行与结果复用测试](workflow/e2e/result_reuse_roundtrip_test.go) |
+| [ui_workflow](ui_workflow/) | 迁入的独立站点和插件，依赖原平台及资产接口，未接入新模型。使用锁定依赖验证了两个构建目标和 148 个单元测试 |
 | [Harness](harness/contributing/architecture.md) | `git config --local core.hooksPath harness` 启用暂存区校验。上游文档中的平台路径参见同级 media_infra 仓库 |
 
 ```sh
-go test ./harness/... ./hertz_gen/... ./hertz_infra/... ./internal/objectstorage/... ./media-cli/... ./media_materials/... ./media_worker/... ./media_workflow/...
-go test -race ./media_workflow/biz/policy/binding/... ./internal/objectstorage/...
-python3 -IB -m unittest discover -s media_worker/tools -p 'test_*.py'
+go test ./harness/... ./hertz_gen/... ./hertz_infra/... ./internal/objectstorage/... ./media-cli/... ./legacy/assets/... ./worker/... ./workflow/...
+go test -race ./workflow/biz/policy/binding/... ./internal/objectstorage/...
+python3 -IB -m unittest discover -s worker/tools -p 'test_*.py'
 ```
 
 默认 Go 测试会跳过需要外部设施的场景。S3 真实检查仅面向隔离测试桶，需设置 `MEDIA_STORAGE_E2E=1`、`MEDIA_STORAGE_ENDPOINT`、`MEDIA_STORAGE_BUCKET`、`MEDIA_STORAGE_REGION`、`MEDIA_STORAGE_ACCESS_KEY` 和 `MEDIA_STORAGE_SECRET_KEY` 后运行 `go test -count=1 ./internal/objectstorage/...`。旧全栈项目的单服务 README、Compose 和 Makefile 是来源快照，不能据此推断整套旧平台已经部署。

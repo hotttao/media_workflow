@@ -1,7 +1,7 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadEnvFile } from "node:process";
-import { createHash } from "node:crypto";
 
 // Operator-only API fixture provisioning. Never print response bodies, tokens,
 // prompts or signed URLs. Browser tests never receive the migration token.
@@ -9,8 +9,8 @@ loadEnvFile(resolve("e2e/.env"));
 const token = process.env.E2E_API_TOKEN;
 if (!token) throw new Error("User test API Token required");
 const base = "http://192.168.2.41:18080";
-const path = resolve("../media_worker/.fixture-ui-resume-ledger.json");
-const configPath = resolve("../media_worker/.fixture-ui-resume-results.json");
+const path = resolve("../worker/.fixture-ui-resume-ledger.json");
+const configPath = resolve("../worker/.fixture-ui-resume-results.json");
 const stage = process.argv[2];
 async function request(method, route, body, migration = false) {
   const r = await fetch(

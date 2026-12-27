@@ -8,8 +8,8 @@ import { expect, openStandaloneApp, test } from "../fixtures/base";
 // Stop that client between retry and rerun gates. No historical Job is resumed.
 const path = resolve(
   process.env.E2E_WORKFLOW_RECOVERY_STAGE === "rerun"
-    ? "../media_worker/.fixture-ui-rerun-ledger.json"
-    : "../media_worker/.fixture-ui-recovery-ledger.json",
+    ? "../worker/.fixture-ui-rerun-ledger.json"
+    : "../worker/.fixture-ui-recovery-ledger.json",
 );
 type Ledger = {
   name: string;

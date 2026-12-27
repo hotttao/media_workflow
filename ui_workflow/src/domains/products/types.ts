@@ -1,8 +1,8 @@
 /**
- * media_materials Product domain types.
+ * assets Product domain types.
  *
- * Field shapes from docs/ddd/media_materials/domain/0004-product/product.md
- * and idl/media_materials/product.proto. Stable business fields remain
+ * Field shapes from docs/ddd/assets/domain/0004-product/product.md
+ * and idl/assets/product.proto. Stable business fields remain
  * first-class columns; metadata is only the extension bag. Like Material,
  * product is a flat row - no Metadata/Spec/Status k8s-style wrapping.
  *

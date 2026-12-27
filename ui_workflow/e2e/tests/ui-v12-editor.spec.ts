@@ -1,5 +1,5 @@
-import { expect, openStandaloneApp, test } from "../fixtures/base";
 import type { Workflow } from "../../src/domains/workflows/types";
+import { expect, openStandaloneApp, test } from "../fixtures/base";
 
 test("workflow editor keeps draft dependencies and confirms deletion without saving borrowed data", async ({
   page,
@@ -91,7 +91,7 @@ test("workflow editor keeps draft dependencies and confirms deletion without sav
   await expect(
     page.getByRole("button", { name: `选择节点 ${key}_edited`, exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
+  await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
   await page.getByRole("button", { name: /^工作流$|^Workflow$/ }).click();
   await expect(
     page.getByRole("button", { name: `选择节点 ${key}_edited`, exact: true }),

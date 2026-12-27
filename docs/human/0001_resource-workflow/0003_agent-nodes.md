@@ -25,7 +25,7 @@
 ## 已有实现能复用什么
 
 - [FlowGram 画布](../../../ui_workflow/src/domains/workflows/components/workflow-graph.tsx)已有从步骤生成图和叠加执行状态的能力。当前注册的业务类型是 `generation_step`，`readonly: true`。应改为从节点目录渲染通用端口，通过服务端草稿同步编辑。
-- [托管执行器](../../../media_workflow/biz/shared/client/managed_executor.go)已有带幂等键的 `POST /execute`。[托管循环](../../../media_workflow/biz/workflow/worker_gateway/managed_runner.go)已区分执行和重送结果。[个人 Worker](../../../media_worker/biz/client/worker_gateway/client.go)已经通过网关拉取，由 [Conductor 客户端](../../../media_workflow/biz/workflow/conductor/client.go)访问任务队列。可以让两者使用同一派发契约。
-- [当前 MCP](../../../media_workflow/biz/handler/binding_preview/handler.go)仅做样例字段试算，无法保存草稿。平台内建与浏览器工具清单也没有此类画布写入能力。新工具归外部 ServiceSpec，详细建议回到[评审稿](../../spec/0001_resource-workflow.md)。
+- [托管执行器](../../../workflow/biz/shared/client/managed_executor.go)已有带幂等键的 `POST /execute`。[托管循环](../../../workflow/biz/workflow/worker_gateway/managed_runner.go)已区分执行和重送结果。[个人 Worker](../../../worker/biz/client/worker_gateway/client.go)已经通过网关拉取，由 [Conductor 客户端](../../../workflow/biz/workflow/conductor/client.go)访问任务队列。可以让两者使用同一派发契约。
+- [当前 MCP](../../../workflow/biz/handler/binding_preview/handler.go)仅做样例字段试算，无法保存草稿。平台内建与浏览器工具清单也没有此类画布写入能力。新工具归外部 ServiceSpec，详细建议回到[评审稿](../../spec/0001_resource-workflow.md)。
 
 **待确认**　建议共享节点契约时不共享运行凭证和用户电脑。是否允许其他工作区消费发布者提供的执行配额，需要单独确认。

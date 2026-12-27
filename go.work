@@ -5,8 +5,8 @@ use (
 	./hertz_gen
 	./hertz_infra
 	./internal/objectstorage
+	./legacy/assets
 	./media-cli
-	./media_materials
-	./media_worker
-	./media_workflow
+	./worker
+	./workflow
 )

@@ -1,10 +1,10 @@
 import { expect, openStandaloneApp, test } from "../fixtures/base";
 
 const resources = [
-  { key: "material", name: /^素材$|^Materials$/ },
+  { key: "material", name: /^资产$|^Assets$/ },
   { key: "virtual-ip", name: /^虚拟形象$|^Virtual IPs$/ },
   { key: "product", name: /^商品$|^Products$/ },
-  { key: "generated", name: /^生成素材$|^生成产物$|^Generated$/ },
+  { key: "generated", name: /^生成资产$|^生成产物$|^Generated$/ },
 ];
 for (const resource of resources) {
   test(`${resource.key} details fit a narrow app without writes`, async ({
@@ -12,7 +12,7 @@ for (const resource of resources) {
   }) => {
     await openStandaloneApp(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByRole("button", { name: /^素材$|^Materials$/ }).click();
+    await page.getByRole("button", { name: /^资产$|^Assets$/ }).click();
     await page.getByRole("tab", { name: resource.name }).click();
     const card = page.locator(".media-app article").first();
     await expect(card).toBeVisible({ timeout: 60000 });

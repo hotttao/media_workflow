@@ -1,4 +1,4 @@
-/** media_workflow Workflow types. Fields per idl/media_workflow/*.proto. */
+/** Workflow types. Fields per idl/workflow/*.proto. */
 
 export type WorkflowStatus =
   | "draft"

@@ -1,14 +1,14 @@
 # Media Workflow 服务地图
 
-[需求原文](../human/0001_resource-workflow/0002_flow-abs.md) · [跨服务评审](../spec/0001_resource-workflow.md) · [迁移对照](../diff/media_workflow/migration.md)
+[需求原文](../human/0001_resource-workflow/0002_flow-abs.md) · [跨服务评审](../spec/0001_resource-workflow.md) · [迁移对照](../diff/workflow/migration.md)
 
 基线为 `media_agent@fd8facd`，原样导入提交 `1094dba`。以下为全新模型。原代码只用于溯源和复用技术组件，无旧接口、旧表、数据迁移或多版本兼容要求。独立服务按 `nap.service/v1` 发布，一个服务 ID 可供多个 App 选择。用户扩展的单位是资源类型与 Worker 节点。Agent 通过固定的 MCP 工具编辑工作流草稿。
 
 | 业务上下文 | 代码和边界 | 最终决定 |
 |---|---|---|
-| 资源与流程 | [workflow](../../media_workflow/) · [边界](workflow/BOUNDARY.md) · [术语](workflow/CONTEXT.md) | 声明是否有效、计划能否发布、哪次尝试的哪个输出成为可读资源 |
-| 能力执行 | [worker](../../media_worker/) · [边界](worker/BOUNDARY.md) | 托管转发器或用户本地执行器持有的任务、供应商请求与待交付回执。模型和 SDK 由外部实现维护 |
-| 外部应用 media-agent | [资产管理子域](assets/BOUNDARY.md) · [迁移样本](../../media_materials/) | 自有业务属性、用户能否将资源编入资产库、如何展示与检索 |
+| 资源与流程 | [workflow](../../workflow/) · [边界](workflow/BOUNDARY.md) · [术语](workflow/CONTEXT.md) | 声明是否有效、计划能否发布、哪次尝试的哪个输出成为可读资源 |
+| 能力执行 | [worker](../../worker/) · [边界](worker/BOUNDARY.md) | 托管转发器或用户本地执行器持有的任务、供应商请求与待交付回执。模型和 SDK 由外部实现维护 |
+| 外部应用 media-agent | [资产管理子域](assets/BOUNDARY.md) · [迁移样本](../../legacy/assets/) | 自有业务属性、用户能否将资源编入资产库、如何展示与检索 |
 | 平台目录和身份 | 外部 media_infra 的 control_plane、identity、agent_gateway | 目录发布、平台授权、工作区绑定与代理。Workflow 自行裁定资源权限 |
 
 Conductor 决定任务就绪，S3 保存字节。`ui_workflow` 与 Agent 共享服务端草稿，独立显示布局和执行进度。运行组件可以复用旧 `cmd/managed_worker` 的转发方式。旧站点和旧委托适配器的现状见[源码核对](../human/0001_resource-workflow/0003_agent-nodes.md)。

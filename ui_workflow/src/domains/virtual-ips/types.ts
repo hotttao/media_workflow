@@ -1,7 +1,7 @@
 /**
- * media_materials VirtualIp domain types.
+ * assets VirtualIp domain types.
  *
- * Field shapes from idl/media_materials/virtual_ip.proto (VirtualIp message).
+ * Field shapes from idl/assets/virtual_ip.proto (VirtualIp message).
  * Metadata/Spec/Status pattern is not forced: flat rows, like Material.
  * created_at/updated_at are int64 (UnixNano) in proto; typed as string to
  * match the existing Material types (confirm against handler JSON during

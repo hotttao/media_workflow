@@ -1,24 +1,24 @@
 /**
- * WorkflowApp - reusable app unit for media_workflow (standalone + plugin).
+ * WorkflowApp - reusable app unit for workflow (standalone + plugin).
  * One panel, resource Tabs switches Template / Workflow / Job. Job is
  * submit+monitor (no edit); Template/Workflow have full CRUD + Validate.
  */
 
 import { Plus } from "lucide-react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useJob } from "@/domains/jobs/hooks/use-job";
+import { ListState } from "@/foundation/components/resource-list-layout";
+import { hostShim } from "@/foundation/lib/host-shim";
 import {
   WORKFLOW_LAUNCH_KEY,
   type WorkflowLaunchIntent,
 } from "@/foundation/types/app-navigation";
-import { createPortal } from "react-dom";
-import { useTranslation } from "react-i18next";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { hostShim } from "@/foundation/lib/host-shim";
 import { JobCreate } from "./job/create";
 import { JobList } from "./job/list";
 import { JobShow } from "./job/show";
-import { useJob } from "@/domains/jobs/hooks/use-job";
-import { ListState } from "@/foundation/components/resource-list-layout";
 import { TemplateCreate } from "./template/create";
 import { TemplateEdit } from "./template/edit";
 import { TemplateList } from "./template/list";

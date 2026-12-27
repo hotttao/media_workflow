@@ -1,10 +1,10 @@
 /**
- * media_materials/generated_asset domain types.
+ * assets/generated_asset domain types.
  *
- * GeneratedAsset is read-only on the frontend: created by media_workflow
+ * GeneratedAsset is read-only on the frontend: created by workflow
  * execution via the internal `UpsertGeneratedAsset` RPC; UI only list/show/delete.
  *
- * Field shapes from idl/media_materials/generated_asset.proto. `updated_at` is
+ * Field shapes from idl/assets/generated_asset.proto. `updated_at` is
  * The current response exposes created_at but not updated_at; this frontend
  * follows the HTTP contract rather than assuming every database column is
  * serialized.
