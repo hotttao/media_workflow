@@ -25,6 +25,8 @@
 
 ## 独立页面与平台接入
 
+**Workflow 是 Media Infra 的共享基础服务。** 提供者独立发布 [`media-workflow` ServiceSpec](deploy/0001_platform/0001_service.yaml)。Media App 等应用通过 Infra 引用它。登录目标平台后先查 [本机服务目录](http://127.0.0.1:18000/api/mcp-catalog)，按服务 ID 核对地址。目录发布、用户授权、角色绑定和 Worker 上线分别验收。详见[本机发布与调用](deploy/0001_platform/0003_local.md)。
+
 在仓库根目录构建[工作流前端](ui_workflow/README.md)。按上面的工具契约配置工作流数据库和服务凭据。
 
 ```sh
@@ -59,8 +61,6 @@ python3 deploy/scripts/0001_tests/0001_binding_preview.py
 ```
 
 脚本将 [writing.proto](examples/writing.proto) 编译为描述符，通过 `POST /mcp` 完成握手、发现和 `preview_workflow_bindings` 调用。测试 `Brief.#1 → DraftRequest.#10` 及其余三个投影，检查混合结果、重复 ID、空批和空映射。服务默认监听 `127.0.0.1:18092`。只支持单个无 import 的 proto3 文件、显式 optional 的平面标量和完整目标赋值，单批 1 到 8 项。约束见[输入 Schema](workflow/biz/handler/binding_preview/input.json)。
-
-[ServiceSpec](deploy/0001_platform/0001_service.yaml) 已通过平台 `servicespec.Parse` 校验。示例域名尚未发布。生产接入还需要真实 HTTPS 端点、业务身份、服务发布授权和工作区绑定。本地登记服务和试算进程分别验收，均未改动真实平台或工作区。
 
 ## 迁移基线和验证
 

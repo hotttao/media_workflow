@@ -110,7 +110,7 @@
 1. Workflow 提供方维护 [ServiceSpec](../../../deploy/0001_platform/0001_service.yaml)。用[发布工具](../../../deploy/scripts/0002_platform/0001_register.py)和明确的服务及平台 origin 预览，示例域名不可发布。`--apply` 使用短期 `REGISTRATION_TOKEN` 调用 `PUT /services/v1/spec`。首发写入目录，完全相同的重试返回 changed=false。令牌需覆盖服务 ID 和所有来源。
 2. 平台应用或工作区按 ID `media-workflow` 和完全一致的 `/mcp` 地址启用。Agent 走网关。注册不自动开通所有工作区，不授予业务权限。服务负责授权并按凭据解析主体，工作区头仅作上下文。
 3. 如需内嵌界面，`yarn build:catalog` 同时生成 `dist/catalog-plugin/media-workflow.js`。带 `--plugin --version 新版本号` 另用 `PLUGIN_ADMIN_TOKEN` 上传 `media-workflow-web`，在平台核实启用状态。[插件元数据](../../../deploy/0001_platform/0002_plugin.json) 声明面板 `media-workflow`，对应目录的 ui_panel。上传与服务登记独立，上传失败时先检查已登记的目录项。面板通过 `/_saas/media-workflow/*` 请求 `saas_url` 下的 API，不向浏览器暴露业务 Bearer 凭据。
-4. 当前控制面、Web 代理和 Agent 网关联调用临时授权与隔离 PostgreSQL。面板以模拟的 `window.tos` 宿主运行。正式使用还需 HTTPS 入口、平台授权绑定与插件上线。本机监听只接受回环 Host，反向代理需正确设置上游 Host 并隔离本地会话入口。不要直接公开本机登录和静态站。
+4. [Linux 本机发布](../../../deploy/0001_platform/0003_local.md)将 Workflow 的 MCP 与管理 API 独立登记到现有 Infra。按目标实例的服务目录和实际调用核验。公网部署另需 HTTPS 入口。插件另行安装，本地发布不声明未安装的面板。反向代理应正确设置上游 Host，隔离本地会话入口，避免公开本机登录和静态站。
 
 ## 任务、授权与验收
 
