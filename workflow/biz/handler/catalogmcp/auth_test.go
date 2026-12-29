@@ -37,12 +37,13 @@ func TestLoadCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	access := Access{credentials: credentials}
 	header := http.Header{"Authorization": {"Bearer " + token}, "X-Workspace-Id": {"forged"}}
-	if p, ok := credentials.caller(header); !ok || p.owner != "owner-a" || !p.readOnly {
+	if p, ok := access.caller(t.Context(), header, "POST", "/mcp"); !ok || p.owner != "owner-a" || !p.readOnly {
 		t.Fatal("identity was not bound to the token")
 	}
 	header.Add("Authorization", "Bearer "+token)
-	if _, ok := credentials.caller(header); ok {
+	if _, ok := access.caller(t.Context(), header, "POST", "/mcp"); ok {
 		t.Fatal("accepted multiple bearer headers")
 	}
 	if err := os.Chmod(path, 0644); err != nil {

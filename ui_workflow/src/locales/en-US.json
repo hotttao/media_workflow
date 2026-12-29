@@ -47,6 +47,15 @@
 		"transform_failed": "Image processing failed."
 	},
 	"catalog": {
+		"closePanel": "Close panel",
+		"resources": "Resources",
+		"nodeGone": "The requested node was removed. The full workflow is open.",
+		"writeUnknown": "No save receipt arrived. Check your drafts before retrying the original request.",
+		"recoverWrite": "Retry original request",
+		"compareDraft": "Compare with the latest revision",
+		"mergeDraft": "Keep local edits and use the latest revision",
+		"mergeConfirm": "Your next save will replace the full workflow at the latest revision. Have you merged the changes you need?",
+		"requestConflict": "This request key was used with different content. Reload to check the draft.",
 		"library": "Recipes",
 		"libraryHelp": "Register a recipe from a release, then copy it into an independent draft to edit and publish.",
 		"findEntry": "Find a recipe or operation",

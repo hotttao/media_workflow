@@ -28,6 +28,7 @@ export function DraftEditor({
 }) {
   const {
     api,
+    host,
     tr,
     definitions,
     session,
@@ -49,12 +50,22 @@ export function DraftEditor({
   const [dirty, markDirty] = useState(false);
   const [validation, setValidation] = useState("");
   const [loaded, setLoaded] = useState(id === "new");
+  const [missingNode, setMissingNode] = useState(false);
+  const [unknown, setUnknown] = useState(false);
+  const [latest, setLatest] = useState<Draft>();
   const [schemas, setSchemas] = useState<Record<string, TypeInfo>>({});
   const [failure, setError] = useState<unknown>();
   const error = failure ? reduceError(failure, tr) : "";
-  const read = session.read_only;
+  const denied =
+    session.read_only ||
+    (!!host &&
+      id !== "new" &&
+      draft.actions !== undefined &&
+      !draft.actions.includes("draft.save"));
+  const read = denied || unknown;
   useEffect(() => {
-    if (read) return;
+    if (!loaded || read || (host && !host.actions.includes("capability.list")))
+      return;
     let ignore = false;
     api
       .list<Capability>("list_workflow_capabilities")
@@ -68,7 +79,7 @@ export function DraftEditor({
     return () => {
       ignore = true;
     };
-  }, [api, read]);
+  }, [api, read, host, loaded]);
   useEffect(() => {
     if (id === "new") return;
     let ignore = false;
@@ -80,7 +91,10 @@ export function DraftEditor({
           const focus = row.nodes.findIndex(
             (step) => step.key === focusNodeKey,
           );
-          setSelectedStep(focus >= 0 ? focus : row.nodes.length ? 0 : -1);
+          setMissingNode(!!focusNodeKey && focus < 0);
+          setSelectedStep(
+            focus >= 0 ? focus : !focusNodeKey && row.nodes.length ? 0 : -1,
+          );
           setLoaded(true);
         }
       })
@@ -100,7 +114,7 @@ export function DraftEditor({
   useEffect(() => {
     let ignore = false;
     setError("");
-    if (used)
+    if (used && (!host || host.actions.includes("definition.get")))
       for (const definition_id of used.split(",")) {
         api
           .call<TypeInfo>("describe_definition", { definition_id })
@@ -114,8 +128,9 @@ export function DraftEditor({
     return () => {
       ignore = true;
     };
-  }, [used, api]);
+  }, [used, api, host]);
   function edit(patch: Partial<Draft>) {
+    if (read || busy) return;
     setDraft({ ...draft, ...patch });
     setValidation("");
     markDirty(true);
@@ -148,7 +163,7 @@ export function DraftEditor({
     ? { workflow_id: draft.workflow_id, expected_revision: draft.revision }
     : {};
   function save() {
-    if (busy || read) return;
+    if (busy || denied || !loaded || latest) return;
     const issue = firstNodeIssue(draft.nodes);
     if (issue) {
       setSelectedStep(issue.index);
@@ -156,11 +171,50 @@ export function DraftEditor({
       return;
     }
     void run(async () => {
-      const saved = await api.call<Draft>(
-        "save_workflow_draft",
-        { ...expected, name: draft.name, nodes: draft.nodes },
-        true,
-      );
+      const creating = !!host && id === "new";
+      let saved: Draft;
+      try {
+        saved = await api.call<Draft>(
+          creating ? "create_workflow_draft" : "save_workflow_draft",
+          { ...expected, name: draft.name, nodes: draft.nodes },
+          true,
+        );
+      } catch (error) {
+        if (host && error instanceof Error) {
+          if (error.message === "write_unknown") {
+            setUnknown(true);
+            setDirty(true);
+            return;
+          }
+          setUnknown(false);
+          if (error.message === "revision_conflict" && !creating) {
+            setLatest(
+              await api.call<Draft>("get_workflow_draft", { workflow_id: id }),
+            );
+            return;
+          }
+        }
+        throw error;
+      }
+      if (host) {
+        const { workflow_id, revision } = saved;
+        markDirty(false);
+        setDirty(false);
+        setUnknown(false);
+        host.onSaved({ kind: "draft", workflow_id, revision });
+        if (creating) {
+          host.onNavigate({ kind: "draft", workflow_id });
+        } else {
+          setDraft({
+            ...draft,
+            revision,
+            name: saved.name ?? draft.name,
+            actions: saved.actions ?? draft.actions,
+          });
+          notify(tr("catalog.draftSaved"));
+        }
+        return;
+      }
       open({ kind: "draft", id: saved.workflow_id, focusNodeKey: node?.key });
       notify(tr("catalog.draftSaved"));
       await refresh();
@@ -243,8 +297,9 @@ export function DraftEditor({
           </h1>
         </div>
         <div className="wf-row">
-          <Publish draft={draft} dirty={dirty} />
-          {!read && draft.revision > 0 && (
+          {host && denied && <small>{tr("catalog.readOnly")}</small>}
+          {!host && <Publish draft={draft} dirty={dirty} />}
+          {!host && !read && draft.revision > 0 && (
             <button
               className="risk"
               type="button"
@@ -257,7 +312,11 @@ export function DraftEditor({
             </button>
           )}
           {!read && (
-            <button className="primary" type="submit" disabled={busy}>
+            <button
+              className="primary"
+              type="submit"
+              disabled={busy || !!latest}
+            >
               <Save />
               {tr("catalog.saveDraft")}
             </button>
@@ -265,6 +324,53 @@ export function DraftEditor({
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
+      {missingNode && (
+        <p role="status" className="wf-note">
+          {tr("catalog.nodeGone")}
+        </p>
+      )}
+      {unknown && (
+        <div role="alert" className="wf-note">
+          {tr("catalog.writeUnknown")}
+          <button
+            type="button"
+            className="wf-outline"
+            disabled={busy}
+            onClick={save}
+          >
+            {tr("catalog.recoverWrite")}
+          </button>
+        </div>
+      )}
+      {latest && (
+        <div role="alert" className="wf-note">
+          <details className="wf-releases">
+            <summary>
+              {tr("catalog.compareDraft")} ·{" "}
+              {tr("catalog.revision") + draft.revision} → {latest.revision}
+            </summary>
+            <pre>
+              {JSON.stringify(
+                { name: latest.name, nodes: latest.nodes },
+                null,
+                2,
+              )}
+            </pre>
+          </details>
+          <button
+            type="button"
+            className="wf-outline"
+            onClick={() => {
+              if (window.confirm(tr("catalog.mergeConfirm"))) {
+                edit({ revision: latest.revision });
+                setLatest(undefined);
+              }
+            }}
+          >
+            {tr("catalog.mergeDraft")}
+          </button>
+        </div>
+      )}
       <section className="wf-studio">
         <div className="wf-tools">
           <label>

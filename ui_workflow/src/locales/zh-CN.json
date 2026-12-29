@@ -47,6 +47,15 @@
 		"transform_failed": "图片处理失败。"
 	},
 	"catalog": {
+		"closePanel": "关闭面板",
+		"resources": "资源",
+		"nodeGone": "定位的节点已移除，已打开完整工作流。",
+		"writeUnknown": "未收到保存回执。先核对草稿，若需恢复，请使用原请求重试。",
+		"recoverWrite": "用原请求重试",
+		"compareDraft": "对比最新修订",
+		"mergeDraft": "保留本地内容，按最新修订继续编辑",
+		"mergeConfirm": "下次保存将用你编辑的完整工作流替换最新修订。确定已合并需要保留的内容？",
+		"requestConflict": "请求键已用于其他内容，请刷新核对草稿。",
 		"library": "生成方式",
 		"libraryHelp": "从发布记录登记生成方式。用它创建独立草稿，修改后可重新发布。",
 		"findEntry": "搜索生成方式或能力",

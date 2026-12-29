@@ -1,17 +1,58 @@
 package catalogmcp
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
+
+	"media_agent/workflow/biz/shared/infragrant"
 )
 
+type AccessConfig struct {
+	CredentialsFile string
+	OAuthOrigin     string
+	OAuthCallback   string
+	InfraIssuer     string
+	InfraJWKSURL    string
+}
+
+type Access struct {
+	credentials auth
+	OAuth       *OAuth
+	infra       *infragrant.Verifier
+}
+
+// LoadAccess selects exactly one bearer trust model at startup. In Infra mode
+// the static map is optional and only serves workers and standalone sign-in.
+func LoadAccess(c AccessConfig) (Access, error) {
+	var a Access
+	var err error
+	if c.InfraIssuer != "" || c.InfraJWKSURL != "" {
+		if a.infra, err = infragrant.New(c.InfraIssuer, c.InfraJWKSURL); err != nil {
+			return Access{}, err
+		}
+	}
+	if c.CredentialsFile != "" || a.infra == nil {
+		if a.credentials, err = LoadCredentials(c.CredentialsFile); err != nil {
+			return Access{}, err
+		}
+	}
+	if a.infra == nil {
+		a.OAuth, err = NewOAuth(c.OAuthOrigin, c.OAuthCallback, a.credentials)
+	}
+	return a, err
+}
+
 type principal struct {
+	grant       *infragrant.Claims
 	owner       string
 	readOnly    bool
 	role, queue string
@@ -61,7 +102,7 @@ func LoadCredentials(path string) (auth, error) {
 	return result, nil
 }
 
-func (a auth) caller(h http.Header, servers ...*OAuth) (principal, bool) {
+func (a Access) caller(ctx context.Context, h http.Header, method, path string) (principal, bool) {
 	headers := h.Values("Authorization")
 	if len(headers) != 1 {
 		return principal{}, false
@@ -70,23 +111,61 @@ func (a auth) caller(h http.Header, servers ...*OAuth) (principal, bool) {
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
 		return principal{}, false
 	}
-	p, ok := a[sha256.Sum256([]byte(token))]
-	if !ok && len(servers) == 1 {
-		return servers[0].bearer(token)
+	if a.infra != nil {
+		// Never retry invalid service credentials as OAuth or local users.
+		if path == "/mcp" && method == "POST" && strings.Count(token, ".") != 2 {
+			p, found := a.credentials[sha256.Sum256([]byte(token))]
+			return p, found && p.role == "worker"
+		}
+		grant, err := a.infra.Verify(ctx, token, method, path)
+		if err != nil {
+			return principal{}, false
+		}
+		return principal{owner: grant.Subject, grant: grant}, true
 	}
-	return p, ok
+	if p, ok := a.credentials[sha256.Sum256([]byte(token))]; ok {
+		return p, true
+	}
+	return a.OAuth.bearer(token)
+}
+
+func (p principal) audit(ctx context.Context, op string) {
+	if g := p.grant; g != nil {
+		slog.InfoContext(ctx, "workflow service access", "subject", g.Subject, "actor", g.Actor, "source", g.Source,
+			"workspace", g.WorkspaceID, "client", g.ClientID, "managed_agent", g.ManagedAgent,
+			"operation", op, "correlation_id", g.CorrelationID, "policy_revision", g.PolicyRevision)
+	}
 }
 
 var validQueue = regexp.MustCompile(`^pull:[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$`)
 
-// Legacy credentials retain their original administrative access. New
-// credentials can be restricted to one role at discovery and invocation.
+func deviceCommand(name string) bool {
+	switch name {
+	case "claim_job_step", "renew_job_step", "stage_job_video_part", "complete_job_step", "pause_job_step":
+		return true
+	}
+	return false
+}
+
+// Both discovery and execution intersect the signed operation list with
+// local access rules. Only a separate worker credential carries a queue.
 func (p principal) permits(name string, write bool) bool {
 	if write && p.readOnly {
 		return false
 	}
+	if p.grant != nil && !slices.Contains(p.grant.Operations, name) {
+		return false
+	}
+	// Infra signs the managed role only after checking current ownership,
+	// session and application policy. No other Agent writes are permitted.
+	if p.grant != nil && p.grant.Source == "agent" && write {
+		return name == "create_workflow_draft" && p.grant.SessionID != "" && p.grant.ManagedAgent != ""
+	}
+	if (p.grant != nil || p.role == "standalone") && deviceCommand(name) {
+		return false
+	}
 	switch p.role {
-	case "":
+	case "", "standalone":
 		return true
 	case "agent":
 		switch name {
@@ -94,10 +173,7 @@ func (p principal) permits(name string, write bool) bool {
 			return true
 		}
 	case "worker":
-		switch name {
-		case "claim_job_step", "renew_job_step", "stage_job_video_part", "complete_job_step", "get_resource", "pause_job_step":
-			return true
-		}
+		return deviceCommand(name) || name == "get_resource"
 	}
 	return false
 }

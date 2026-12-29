@@ -48,11 +48,13 @@ func run(addr, dir, web string, migrate bool) error {
 	if err != nil || !net.ParseIP(host).IsLoopback() {
 		return errors.New("catalog requires a loopback listener")
 	}
-	auth, err := catalogmcp.LoadCredentials(os.Getenv("CATALOG_AUTH_FILE"))
-	if err != nil {
-		return err
-	}
-	oauth, err := catalogmcp.NewOAuth(os.Getenv("CATALOG_OAUTH_ORIGIN"), os.Getenv("CATALOG_OAUTH_CALLBACK"), auth)
+	access, err := catalogmcp.LoadAccess(catalogmcp.AccessConfig{
+		CredentialsFile: os.Getenv("CATALOG_AUTH_FILE"),
+		OAuthOrigin:     os.Getenv("CATALOG_OAUTH_ORIGIN"),
+		OAuthCallback:   os.Getenv("CATALOG_OAUTH_CALLBACK"),
+		InfraIssuer:     os.Getenv("CATALOG_INFRA_ISSUER"),
+		InfraJWKSURL:    os.Getenv("CATALOG_INFRA_JWKS_URL"),
+	})
 	if err != nil {
 		return err
 	}
@@ -84,12 +86,12 @@ func run(addr, dir, web string, migrate bool) error {
 	tools = append(tools, draft.ReleaseTools(draftrepo.New(db))...)
 	tools = append(tools, runtime.Tools(runtimerepo.New(db), draftrepo.New(db))...)
 	tools = append(tools, assembly.Tool(runtimerepo.New(db)))
-	endpoint, err := catalogmcp.New("media-workflow", auth, executor, tools, oauth)
+	endpoint, err := catalogmcp.New("media-workflow", access, executor, tools)
 	if err != nil {
 		return err
 	}
 	h := server.Default(server.WithHostPorts(addr), server.WithMaxRequestBodySize(2<<20), server.WithReadTimeout(10*time.Second), server.WithWriteTimeout(30*time.Second))
-	oauth.Register(h)
+	access.OAuth.Register(h)
 	h.GET("/health", func(ctx context.Context, c *app.RequestContext) {
 		ctx, cancel := context.WithTimeout(ctx, time.Second)
 		defer cancel()
@@ -104,7 +106,7 @@ func run(addr, dir, web string, migrate bool) error {
 		defer cancel()
 		mcpprotocol.ServeHertz(ctx, c, endpoint)
 	})
-	if err := catalogmcp.RegisterWeb(h, web, auth, executor, tools, oauth); err != nil {
+	if err := catalogmcp.RegisterWeb(h, web, access, executor, tools); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithCancel(context.Background())

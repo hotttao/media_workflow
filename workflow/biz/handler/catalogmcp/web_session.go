@@ -65,15 +65,34 @@ func (s *webSessions) lookup(raw []byte, revoke bool) (principal, bool) {
 	return session.principal, valid
 }
 
-func (a *webAPI) session(_ context.Context, c *app.RequestContext) {
+func (a *webAPI) session(ctx context.Context, c *app.RequestContext) {
 	if c.IsGet() {
-		if p, ok := a.authenticate(c, false); ok {
+		if p, ok := a.authenticate(ctx, c, false); ok {
+			if p.grant != nil {
+				if !p.permits("session.read", false) {
+					webError(c, 403, "forbidden")
+					return
+				}
+				writable := false
+				for _, op := range a.ops {
+					if op.tool.Write && p.permits(op.tool.Name, true) {
+						writable = true
+						break
+					}
+				}
+				p.readOnly = !writable
+				p.audit(ctx, "session.read")
+			}
 			sessionInfo(c, p)
 		}
 		return
 	}
 	if a.sessions == nil || (!c.IsPost() && string(c.Method()) != "DELETE") {
 		webError(c, 405, "method_not_allowed")
+		return
+	}
+	if len(c.Request.Header.PeekAll("Authorization")) != 0 {
+		webError(c, 403, "forbidden")
 		return
 	}
 	key, ok := webOrigin(c, true)
@@ -95,9 +114,12 @@ func (a *webAPI) session(_ context.Context, c *app.RequestContext) {
 		return
 	}
 	p, ok := a.credentials[sha256.Sum256([]byte(body["token"]))]
-	if !ok {
+	if !ok || p.role == "worker" || a.infra != nil && p.role != "" {
 		webError(c, 401, "unauthorized")
 		return
+	}
+	if a.infra != nil {
+		p.role = "standalone"
 	}
 	id, ok := a.sessions.login(c.Cookie(key), p)
 	if !ok {

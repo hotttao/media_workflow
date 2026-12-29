@@ -1,7 +1,6 @@
 import { ArrowRight, Download, Play, RefreshCw, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "./model";
-import "./runtime.css";
 
 type Release = {
   version_id: string;
@@ -18,7 +17,7 @@ type Plan = {
     capability: string;
   }[];
 };
-type Resource = {
+export type Resource = {
   resource_id: string;
   definition_id: string;
   name: string;
@@ -38,7 +37,7 @@ type Step = {
   inputs: Ports;
   outputs: Ports;
 };
-type Job = {
+export type Job = {
   job_id: string;
   name: string;
   version_id: string;
@@ -51,7 +50,7 @@ type Job = {
   error?: string;
   retry_of?: string;
 };
-type Trace = {
+export type Trace = {
   truncated: boolean;
   edges: {
     job_id: string;

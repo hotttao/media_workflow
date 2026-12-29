@@ -61,8 +61,17 @@ export function Access({
         setUser(null);
         if (e.message !== "unauthorized") setOffline(true);
       });
+    const check = () => {
+      if (document.visibilityState === "visible") void api.revalidate();
+    };
+    if (workspace) {
+      window.addEventListener("focus", check);
+      document.addEventListener("visibilitychange", check);
+    }
     return () => {
       active = false;
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
       api.close();
     };
   }, [workspace]);

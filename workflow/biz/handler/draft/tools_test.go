@@ -44,6 +44,43 @@ func TestRejectIncompleteReplacement(t *testing.T) {
 	}
 }
 
+type createStore struct {
+	domain.Repository
+	owner string
+	saved domain.Draft
+}
+
+func (s *createStore) Save(_ context.Context, owner string, next domain.Draft) error {
+	s.owner, s.saved = owner, next
+	return nil
+}
+
+func TestCreateOnlyHasNoTargetOrIdentity(t *testing.T) {
+	store := new(createStore)
+	tools := Tools(store)
+	i := slices.IndexFunc(tools, func(t catalog.Tool) bool { return t.Name == "create_workflow_draft" })
+	require.NotEqual(t, -1, i)
+	tool := tools[i]
+	require.True(t, tool.Write)
+	for _, field := range []string{
+		`"workflow_id":null`, `"workflow_id":"16a11183-8659-4162-a418-84d90f3c6c44"`,
+		`"expected_revision":1`, `"revision":null`, `"owner":"bob"`, `"workspace_id":"forged"`,
+	} {
+		_, err := tool.Invoke(t.Context(), "alice", []byte(`{"name":"demo","nodes":[],`+field+`}`))
+		var failure *catalog.Failure
+		require.ErrorAs(t, err, &failure)
+		require.Equal(t, "invalid_input", failure.Code)
+	}
+	require.Empty(t, store.owner)
+	result, err := tool.Invoke(t.Context(), "alice", []byte(`{"name":" demo ","nodes":[{"key":"root","inputs":[]}]}`))
+	require.NoError(t, err)
+	require.Equal(t, "alice", store.owner)
+	id := store.saved.WorkflowID
+	require.True(t, domain.ValidID(id))
+	require.Equal(t, created{WorkflowID: id, Name: "demo", Revision: 1,
+		Ref: draftRef{Kind: "workflow.draft", ID: id, Revision: 1}}, result)
+}
+
 type listStore struct {
 	domain.Repository
 	limits []int

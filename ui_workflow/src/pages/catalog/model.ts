@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
-import type { Catalog, Session } from "@/foundation/lib/catalog-api";
+import type { CatalogReader, Session } from "@/foundation/lib/catalog-api";
+import type { AppHost } from "@/foundation/lib/plugin-host";
 
 export type Definition = {
   definition_id: string;
@@ -45,6 +46,7 @@ export type Release = Summary & {
   plan?: { nodes: GraphNode[] };
 };
 export type Draft = {
+  actions?: string[];
   name: string;
   workflow_id: string;
   revision: number;
@@ -79,7 +81,8 @@ export type View = {
 export type Translate = (key: string) => string;
 type Model = {
   tr: Translate;
-  api: Catalog;
+  api: CatalogReader;
+  host?: AppHost;
   session: Session;
   definitions: Definition[];
   drafts: Summary[];
@@ -104,6 +107,7 @@ export const isSamePath = (a: number[], b: number[]) =>
 export function reduceError(e: unknown, tr: Translate) {
   const codes: Record<string, string> = {
     revision_conflict: tr("catalog.revisionConflict"),
+    request_conflict: tr("catalog.requestConflict"),
     already_registered: tr("catalog.alreadyRegistered"),
     capability_unavailable: tr("catalog.capabilityUnavailable"),
     recipe_retired: tr("catalog.recipeRetired"),

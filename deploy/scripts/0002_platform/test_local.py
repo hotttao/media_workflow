@@ -4,6 +4,7 @@ import io
 import json
 from types import SimpleNamespace
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -22,18 +23,21 @@ class LocalTests(unittest.TestCase):
                 local.bridge(raw)
 
     def test_independent_spec_and_preview(self):
-        with patch.object(local.register, "publish") as publish, patch("builtins.print"):
-            with patch.object(local.sys, "argv", ["local", "preview", "--gateway", "172.20.0.1/16"]):
-                local.main()
-            publish.assert_not_called()
-            with patch.object(local.sys, "argv", ["local", "publish", "--gateway", "172.20.0.1/16"]):
-                local.main()
-            publish.assert_called_once_with("http://127.0.0.1:18000", local.service_spec(ORIGIN), None, None, None)
-        yaml = local.service_spec(ORIGIN).decode()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(local.register.subprocess, "run") as cli:
+            cli.return_value.returncode = 0
+            root = Path(tmp) / "release"
+            options = ["--gateway", "172.20.0.1/16"]
+            self.assertEqual(local.main(["preview", *options, "--release-dir", str(root)]), 0)
+            self.assertIn("--dry-run", cli.call_args.args[0])
+            self.assertEqual(cli.call_args.kwargs["env"]["PLATFORM_URL"], "http://127.0.0.1:18000")
+            self.assertEqual(local.main(["publish", *options, "--spec-only"]), 0)
+            self.assertNotIn("--dry-run", cli.call_args.args[0])
+            self.assertIn("--spec-only", cli.call_args.args[0])
+            yaml = (root / "service.yaml").read_text()
         self.assertIn("id: media-workflow\n", yaml)
         self.assertIn("url: " + ORIGIN + "/mcp", yaml)
         self.assertIn("saas_url: " + ORIGIN + "/api", yaml)
-        self.assertNotIn("ui_panel", yaml)
+        self.assertIn("ui_panel: media-workflow", yaml)
         self.assertNotIn("media-app", yaml)
 
     def test_consent_is_local_and_endpoints_are_pinned(self):
@@ -81,3 +85,24 @@ class LocalTests(unittest.TestCase):
         conn.return_value.request.assert_called_once_with("POST", "/mcp", b"{}", {
             "Authorization": "Bearer example", "Mcp-Method": "tools/call", "Mcp-Name": "get_resource"
         })
+
+    def test_panel_session_and_catalog_through_bridge(self):
+        for method, path in (("GET", "/api/session"), ("POST", "/api/catalog")):
+            request = (f"{method} {path} HTTP/1.1\r\nHost: 172.20.0.1:18093\r\n"
+                       "Cookie: private=example\r\nX-Workspace-ID: spoofed\r\n"
+                       "Authorization: Bearer example\r\n")
+            body = b"{}" if method == "POST" else b""
+            conn = self.relay(request + f"Content-Length: {len(body)}\r\n\r\n" + body.decode(), 200)
+            conn.return_value.request.assert_called_once_with(method, path, body, {"Authorization": "Bearer example"})
+            self.relay(request + "\r\n", 403, peer="172.21.0.2").assert_not_called()
+            self.relay(request.replace("172.20.0.1", "localhost") + "\r\n", 403).assert_not_called()
+            self.relay(request + "Origin: http://localhost\r\n\r\n", 403).assert_not_called()
+            self.relay(request + "Authorization: Bearer dup\r\n\r\n", 400).assert_not_called()
+            self.relay(request + "Transfer-Encoding: chunked\r\n\r\n", 400).assert_not_called()
+
+    def test_no_browser_login_logout_or_other_get_routes(self):
+        for method, path, code in (("GET", "//api/session", 404), ("GET", "/api/catalog", 404), ("GET", "/api/session?x", 404),
+                                   ("GET", "/api/session/", 404), ("GET", "/mcp", 404),
+                                   ("POST", "/api/session", 404), ("DELETE", "/api/session", 501),
+                                   ("HEAD", "/api/session", 501), ("PUT", "/api/catalog", 501)):
+            self.relay(f"{method} {path} HTTP/1.1\r\nHost: 172.20.0.1:18093\r\n\r\n", code).assert_not_called()

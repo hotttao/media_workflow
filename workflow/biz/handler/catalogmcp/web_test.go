@@ -69,7 +69,7 @@ func testWeb(t *testing.T, site bool) (*server.Hertz, *webExecutor) {
 	}
 	run := func(_ context.Context, _ string, in sample) (sample, error) { return in, nil }
 	tools := []catalog.Tool{catalog.Define("inspect", "read", false, run), catalog.Define("edit", "save", true, run)}
-	if err := RegisterWeb(h, dist, creds, e, tools); err != nil {
+	if err := RegisterWeb(h, dist, Access{credentials: creds}, e, tools); err != nil {
 		t.Fatal(err)
 	}
 	return h, e

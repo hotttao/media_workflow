@@ -23,20 +23,16 @@ import (
 )
 
 type webAPI struct {
-	credentials auth
-	oauth       *OAuth
-	executor    Executor
-	ops         map[string]operation
-	sessions    *webSessions // nil in proxy-only deployments
+	Access
+	executor Executor
+	ops      map[string]operation
+	sessions *webSessions // nil in proxy-only deployments
 }
 
 // RegisterWeb is independent of /mcp. A server-side proxy can use Bearer
 // credentials even when no standalone UI bundle is installed.
-func RegisterWeb(h *server.Hertz, dist string, credentials auth, executor Executor, tools []catalog.Tool, servers ...*OAuth) error {
-	api := &webAPI{credentials: credentials, executor: executor, ops: make(map[string]operation)}
-	if len(servers) == 1 {
-		api.oauth = servers[0]
-	}
+func RegisterWeb(h *server.Hertz, dist string, access Access, executor Executor, tools []catalog.Tool) error {
+	api := &webAPI{Access: access, executor: executor, ops: make(map[string]operation)}
 	for _, tool := range tools {
 		if _, ok := api.ops[tool.Name]; ok || tool.Name == "" {
 			return errors.New("invalid or duplicate web tool")
@@ -145,7 +141,7 @@ func webJSON(c *app.RequestContext, limit int) bool {
 	return true
 }
 
-func (a *webAPI) authenticate(c *app.RequestContext, write bool) (principal, bool) {
+func (a *webAPI) authenticate(ctx context.Context, c *app.RequestContext, write bool) (principal, bool) {
 	header := http.Header{}
 	for _, v := range c.Request.Header.PeekAll("Authorization") {
 		header.Add("Authorization", string(v))
@@ -153,8 +149,16 @@ func (a *webAPI) authenticate(c *app.RequestContext, write bool) (principal, boo
 	bearer := len(header.Values("Authorization")) != 0
 	var key string
 	var ok bool
-	if bearer && a.oauth != nil && string(c.Request.Header.Host()) == a.oauth.host {
-		ok = a.oauth.trusted(c, false)
+	if bearer && a.infra != nil {
+		c.Header("Cache-Control", "no-store")
+		c.Header("X-Content-Type-Options", "nosniff")
+		if len(c.Request.Header.PeekAll("Origin")) != 0 {
+			webError(c, 403, "forbidden")
+			return principal{}, false
+		}
+		ok = true
+	} else if bearer && a.OAuth != nil && string(c.Request.Header.Host()) == a.OAuth.host {
+		ok = a.OAuth.trusted(c, false)
 	} else {
 		key, ok = webOrigin(c, false)
 	}
@@ -164,7 +168,10 @@ func (a *webAPI) authenticate(c *app.RequestContext, write bool) (principal, boo
 	var p principal
 	switch {
 	case bearer:
-		p, ok = a.credentials.caller(header, a.oauth)
+		p, ok = a.caller(ctx, header, string(c.Method()), string(c.Request.Header.RequestURI()))
+		if p.role == "worker" {
+			ok = false
+		}
 	case a.sessions != nil:
 		p, ok = a.sessions.lookup(c.Cookie(key), false)
 		if ok && write && len(c.Request.Header.PeekAll("Origin")) != 1 {
@@ -185,7 +192,7 @@ func (a *webAPI) catalog(ctx context.Context, c *app.RequestContext) {
 		webError(c, 405, "method_not_allowed")
 		return
 	}
-	p, ok := a.authenticate(c, true)
+	p, ok := a.authenticate(ctx, c, true)
 	if !ok || !webJSON(c, 2<<20) {
 		return
 	}
@@ -204,6 +211,19 @@ func (a *webAPI) catalog(ctx context.Context, c *app.RequestContext) {
 		webError(c, 403, "forbidden")
 		return
 	}
+	// App grants may approve replacements and creation independently.
+	// Only the standalone and Infra Web editors use Save for both.
+	if p.grant != nil && p.grant.Source == "app" && name == "save_workflow_draft" {
+		var target struct {
+			WorkflowID       *string `json:"workflow_id"`
+			ExpectedRevision *int64  `json:"expected_revision"`
+		}
+		if json.Unmarshal(fields["input"], &target) != nil || target.WorkflowID == nil ||
+			*target.WorkflowID == "" || target.ExpectedRevision == nil || *target.ExpectedRevision < 1 {
+			webError(c, 403, "forbidden")
+			return
+		}
+	}
 	delete(fields, "name")
 	item, err := json.Marshal(fields)
 	if err != nil {
@@ -215,7 +235,7 @@ func (a *webAPI) catalog(ctx context.Context, c *app.RequestContext) {
 	// RawMessage preserves numeric precision and the result's original shape.
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	actor := caller{owner: p.owner, executor: a.executor, queue: p.queue}
+	actor := caller{principal: p, executor: a.executor}
 	raw, err := actor.process(ctx, op, []json.RawMessage{item})
 	var response struct {
 		Content struct {

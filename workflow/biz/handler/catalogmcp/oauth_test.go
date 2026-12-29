@@ -55,10 +55,10 @@ func TestOAuthRoundTrip(t *testing.T) {
 	}
 	fn := func(_ context.Context, _ string, v sample) (sample, error) { return v, nil }
 	tools := []catalog.Tool{catalog.Define("view", "read", false, fn), catalog.Define("edit", "write", true, fn)}
-	if err = RegisterWeb(h, "", auth, e, tools, o); err != nil {
+	if err = RegisterWeb(h, "", Access{credentials: auth, OAuth: o}, e, tools); err != nil {
 		t.Fatal(err)
 	}
-	mcp, err := New("local", auth, e, tools, o)
+	mcp, err := New("local", Access{credentials: auth, OAuth: o}, e, tools)
 	if err != nil {
 		t.Fatal(err)
 	}

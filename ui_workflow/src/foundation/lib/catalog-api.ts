@@ -7,22 +7,86 @@ export class RequestError extends Error {
     this.details = details;
   }
 }
-export class Catalog {
+export abstract class CatalogReader {
+  abstract call<T>(name: string, input?: object, write?: boolean): Promise<T>;
+  async list<T>(name: string, extra: object = {}): Promise<T[]> {
+    const all: T[] = [];
+    let after: string | undefined;
+    do {
+      const page: Page<T> = await this.call(name, {
+        ...extra,
+        limit: 50,
+        ...(after ? { after } : {}),
+      });
+      all.push(...page.items);
+      if (page.next_after && after === page.next_after)
+        throw new RequestError("bad_response");
+      after = page.next_after;
+    } while (after);
+    return all;
+  }
+}
+
+export class Catalog extends CatalogReader {
   private readonly base: string;
+  private readonly embedded: boolean;
+  private identity?: Session;
+  private checking?: Promise<void>;
   private readonly headers: Record<string, string>;
   private readonly aborted = new AbortController();
   private readonly expired: () => void;
   private readonly retries = new Map<string, string>();
   constructor(expired: () => void, workspace?: string) {
+    super();
     this.expired = expired;
+    this.embedded = !!workspace;
     this.base = workspace ? "/_saas/media-workflow" : "/api";
     this.headers = workspace ? { "X-Workspace-ID": workspace } : {};
   }
   close() {
     this.aborted.abort();
+    this.retries.clear();
+    this.identity = undefined;
+  }
+  private expire() {
+    if (this.aborted.signal.aborted) return;
+    if (this.embedded) this.close();
+    this.expired();
   }
   async session(method = "GET", token?: string): Promise<Session> {
-    return this.request("/session", method, token ? { token } : undefined);
+    if (this.embedded && method !== "GET") throw new RequestError("forbidden");
+    const current: Session = await this.request(
+      "/session",
+      method,
+      token ? { token } : undefined,
+    );
+    if (this.embedded) {
+      if (
+        !current?.owner ||
+        typeof current.read_only !== "boolean" ||
+        (this.identity &&
+          (this.identity.owner !== current.owner ||
+            this.identity.read_only !== current.read_only))
+      ) {
+        this.expire();
+        throw new RequestError("unauthorized");
+      }
+      this.identity = current;
+    }
+    return current;
+  }
+  // Recheck without replacing an active editor on ordinary focus changes.
+  revalidate() {
+    if (!this.embedded || !this.identity || this.aborted.signal.aborted) return;
+    this.checking ??= this.session()
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+      .finally(() => {
+        this.checking = undefined;
+      });
+    return this.checking;
   }
   private async request(path: string, method: string, payload?: unknown) {
     const response = await fetch(this.base + path, {
@@ -37,11 +101,18 @@ export class Catalog {
       body: payload ? JSON.stringify(payload) : undefined,
     });
 
+    this.aborted.signal.throwIfAborted();
     if (response.status === 401 || (path === "/session" && method !== "GET"))
       this.retries.clear();
-    if (response.status === 401) this.expired();
+    if (response.status === 401) this.expire();
+    if (this.embedded && [403, 404].includes(response.status)) {
+      // A denied operation alone does not invalidate the entire session.
+      if (path === "/session") this.expire();
+      else await this.revalidate();
+    }
     if (response.status === 204) return;
     const item = await response.json().catch(() => ({ code: "bad_response" }));
+    if (response.ok) this.aborted.signal.throwIfAborted();
     if (!response.ok || item.code)
       throw new RequestError(item.code || "request_failed", item.details);
     return item;
@@ -70,21 +141,5 @@ export class Catalog {
         this.retries.delete(signature);
       throw e;
     }
-  }
-  async list<T>(name: string, extra: object = {}): Promise<T[]> {
-    const all: T[] = [];
-    let after: string | undefined;
-    do {
-      const page: Page<T> = await this.call(name, {
-        ...extra,
-        limit: 50,
-        after,
-      });
-      all.push(...page.items);
-      if (page.next_after && after === page.next_after)
-        throw new RequestError("bad_response");
-      after = page.next_after;
-    } while (after);
-    return all;
   }
 }

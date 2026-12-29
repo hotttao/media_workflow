@@ -25,7 +25,7 @@ export function WorkflowList({
   search: string;
   changeSearch: (value: string) => void;
 }) {
-  const { tr, definitions, drafts, session, open, busy } = useCatalog();
+  const { tr, definitions, drafts, session, open, busy, host } = useCatalog();
   const [requested, setPage] = useState(1);
   const schema = kind === "definition";
   const Icon = schema ? Box : GitBranch;
@@ -93,7 +93,7 @@ export function WorkflowList({
               type="button"
               className="media-resource-row flex w-full items-center gap-4 text-left"
               key={item.id}
-              disabled={busy}
+              disabled={busy || (!!host && !host.actions.includes("draft.get"))}
               onClick={() => open({ kind, id: item.id })}
             >
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent/25">

@@ -470,6 +470,15 @@
 	flex-wrap: wrap;
 	margin-inline: clamp(0px, 1.2vw, 22px);
 }
+.wf-app-toolbar .wf-tabs {
+	order: 0;
+	flex-basis: auto;
+	align-items: center;
+	margin: 0;
+}
+.wf-note details {
+	min-width: 0;
+}
 .wf-tabs button {
 	white-space: nowrap;
 }

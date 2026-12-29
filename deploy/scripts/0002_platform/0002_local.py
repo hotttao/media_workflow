@@ -34,12 +34,6 @@ def bridge(raw):
     return addr
 
 
-def service_spec(origin):
-    # Keep the API but don't advertise an uninstalled Web plugin.
-    yaml, _, _ = register.load_release(origin, False)
-    return yaml.split(b"\nui_panel:")[0] + b"\n"
-
-
 def metadata(raw, origin):
     # The browser grants consent on loopback. Only the server-to-server
     # endpoints need to be reachable from the identity container.
@@ -63,14 +57,16 @@ class Local(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        self.relay(self.path == DISCOVERY)
+        self.relay(self.path in (DISCOVERY, "/api/session"))
 
     def do_POST(self):
         self.relay(self.path in POST)
 
     def relay(self, allowed):
         h = self.headers
-        if not allowed:
+        # BaseHTTPRequestHandler normalizes leading double slashes in self.path.
+        # Match the original request target as well as the parsed allowlist.
+        if not allowed or self.requestline.split()[1] != self.path:
             return self.send_error(404)
         if (ipaddress.ip_address(self.client_address[0]) not in self.server.network
                 or h.get_all("Host") != [self.server.authority] or "Origin" in h):
@@ -113,26 +109,28 @@ class Local(http.server.BaseHTTPRequestHandler):
             conn.close()
 
 
-def main():
+def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     cli.add_argument("action", choices=("serve", "preview", "publish"))
     cli.add_argument("--gateway", required=True, type=bridge, help="Infra Docker gateway with prefix length")
-    args = cli.parse_args()
+    register.release_options(cli)
+    args, extra = cli.parse_known_args(argv)
+    if extra:
+        cli.error("Unexpected arguments. Supply credentials through environment variables only.")
     authority = f"{args.gateway.ip}:{PORT}"
     if args.action == "serve":
+        if args.plugin or args.version is not None or args.spec_only or args.release_dir:
+            cli.error("Release options only apply to preview and publish")
         with http.server.ThreadingHTTPServer((str(args.gateway.ip), PORT), Local) as server:
             server.network = args.gateway.network
             server.authority = authority
             server.serve_forever()
         return
-    yaml = service_spec("http://" + authority)
-    print(yaml.decode(), end="")
-    if args.action == "publish":
-        register.publish("http://127.0.0.1:18000", yaml, None, None, None)
+    return register.release("http://127.0.0.1:18000", "http://" + authority, args, args.action == "publish")
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except register.ReleaseError as error:
         sys.exit(str(error))

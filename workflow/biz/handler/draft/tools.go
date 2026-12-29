@@ -16,6 +16,26 @@ type saveInput struct {
 	Nodes            []domain.Node `json:"nodes"`
 }
 
+// This shape intentionally has no target ID, revision or owner. Supplying
+// any of them, including JSON null, is invalid on the create-only path.
+type createInput struct {
+	Name  string        `json:"name"`
+	Nodes []domain.Node `json:"nodes"`
+}
+
+type draftRef struct {
+	Kind     string `json:"kind"`
+	ID       string `json:"id"`
+	Revision int64  `json:"revision"`
+}
+
+type created struct {
+	WorkflowID string   `json:"workflow_id"`
+	Name       string   `json:"name"`
+	Revision   int64    `json:"revision"`
+	Ref        draftRef `json:"ref"`
+}
+
 type listInput struct {
 	After string `json:"after,omitempty"`
 	Limit *int   `json:"limit,omitempty"`
@@ -61,6 +81,18 @@ func Tools(repo domain.Repository) []catalog.Tool {
 			"Create or fully replace a draft. Omit workflow_id and expected_revision to create. Supply both to update. inputs declares field dependencies (usage input, condition, template, recipe, output or constraint); [] path means whole message. Set definition_id for the image, capability and binding to publish. Optional links=[{port:image,source:nodeKey,output:image}] reads an upstream image. Omit links for job input. See list_workflow_capabilities. Returns each saved graph with its revision, or a per-item error. Never publishes or runs jobs.",
 			true, func(ctx context.Context, owner string, in saveInput) (view, error) {
 				return present(s.Save(ctx, owner, in.command()))
+			}),
+		catalog.Define("create_workflow_draft",
+			"Create a new editable workflow draft only when requested. Supply name and nodes (each node requires a key and inputs, which can be []). Never include an ID or revision. Use a unique request_key per intent, reuse it for identical retries. Duplicate keys reject the entire batch. Returns workflow_id, name, revision and ref for reopening the draft. Does not update, publish or run a workflow.",
+			true, func(ctx context.Context, owner string, in createInput) (created, error) {
+				d, err := s.Save(ctx, owner, service.SaveCommand{Name: in.Name, Nodes: in.Nodes})
+				if err != nil {
+					return created{}, failure(err)
+				}
+				return created{
+					WorkflowID: d.WorkflowID, Name: d.Name, Revision: d.Revision,
+					Ref: draftRef{Kind: "workflow.draft", ID: d.WorkflowID, Revision: d.Revision},
+				}, nil
 			}),
 		catalog.Define("list_workflow_drafts",
 			"Read draft IDs, names and revisions in ascending UUID order. Pass next_after as after for another page. Limit defaults to 20 and accepts 1–100. Does not load or modify the graph.",

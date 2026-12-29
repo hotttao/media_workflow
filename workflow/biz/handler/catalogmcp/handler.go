@@ -45,7 +45,7 @@ func build(t catalog.Tool) (operation, error) {
 	return operation{tool: t, schema: checker, description: desc}, nil
 }
 
-func New(name string, credentials auth, executor Executor, tools []catalog.Tool, servers ...*OAuth) (http.Handler, error) {
+func New(name string, access Access, executor Executor, tools []catalog.Tool) (http.Handler, error) {
 	ops := make([]operation, 0, len(tools))
 	seen := map[string]bool{}
 	for _, t := range tools {
@@ -59,12 +59,12 @@ func New(name string, credentials auth, executor Executor, tools []catalog.Tool,
 		ops = append(ops, op)
 		seen[t.Name] = true
 	}
-	h := mcpprotocol.NewNamedHandler(name, true, func(_ context.Context, header http.Header) (mcpprotocol.Caller, int, error) {
-		p, ok := credentials.caller(header, servers...)
+	h := mcpprotocol.NewNamedHandler(name, true, func(ctx context.Context, header http.Header) (mcpprotocol.Caller, int, error) {
+		p, ok := access.caller(ctx, header, "POST", "/mcp")
 		if !ok {
 			return nil, http.StatusUnauthorized, errAuth
 		}
-		c := &caller{owner: p.owner, executor: executor, queue: p.queue}
+		c := &caller{principal: p, executor: executor}
 		for _, op := range ops {
 			if !p.permits(op.tool.Name, op.tool.Write) {
 				continue
@@ -73,12 +73,17 @@ func New(name string, credentials auth, executor Executor, tools []catalog.Tool,
 		}
 		return c, 0, nil
 	})
-	return mcpprotocol.WithOrigins(h, nil), nil
+	return mcpprotocol.WithOrigins(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if access.infra != nil && (r.Method != "POST" || r.URL.RequestURI() != "/mcp") {
+			http.Error(w, "invalid MCP target", http.StatusForbidden)
+			return
+		}
+		h.ServeHTTP(w, r)
+	}), nil), nil
 }
 
 type caller struct {
-	owner    string
-	queue    string
+	principal
 	executor Executor
 	ops      []operation
 }
@@ -86,6 +91,7 @@ type caller struct {
 func (c *caller) Call(ctx context.Context, method string, raw []byte) ([]byte, bool, error) {
 	switch method {
 	case "tools/list":
+		c.audit(ctx, method)
 		list := make([]any, 0, len(c.ops))
 		for _, op := range c.ops {
 			list = append(list, op.description)
@@ -113,6 +119,24 @@ func (c *caller) Call(ctx context.Context, method string, raw []byte) ([]byte, b
 }
 
 func (c *caller) process(ctx context.Context, op operation, items []json.RawMessage) ([]byte, error) {
+	c.audit(ctx, op.tool.Name)
+	if op.tool.Name == "create_workflow_draft" && len(items) > 1 {
+		// Preflight before executing any item. Other malformed items still
+		// get individual errors and cannot hide duplicates elsewhere.
+		keys := make(map[string]bool, len(items))
+		for _, raw := range items {
+			var key struct {
+				Value string `json:"request_key"`
+			}
+			if json.Unmarshal(raw, &key) != nil || key.Value == "" {
+				continue
+			}
+			if keys[key.Value] {
+				return nil, &mcpprotocol.RPCError{Code: -32602, Message: "Duplicate request_key. Supply a different key for each draft."}
+			}
+			keys[key.Value] = true
+		}
+	}
 	rows := make([]any, 0, len(items))
 	failed := false
 	for _, raw := range items {

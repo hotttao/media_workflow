@@ -1,12 +1,15 @@
 """Offline release tests. No network or platform credentials are required."""
 
 import contextlib
-from email import policy
-from email.parser import BytesParser
+import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -23,10 +26,13 @@ ENV = {"REGISTRATION_TOKEN": "registration-secret", "PLUGIN_ADMIN_TOKEN": "plugi
 class RegistrationTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(mock.patch.dict(register.os.environ, ENV, clear=True))
-        self.file = self.enterContext(mock.patch.object(register, "BUNDLE"))
-        self.file.open.return_value.__enter__.return_value.read.return_value = BUNDLE
-        self.https = self.enterContext(mock.patch.object(register.http.client, "HTTPSConnection", create=True))
-        self.http = self.enterContext(mock.patch.object(register.http.client, "HTTPConnection"))
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.bundle = self.root / "plugin.js"
+        self.bundle.write_bytes(BUNDLE)
+        self.enterContext(mock.patch.object(register, "ROOT", self.root))
+        self.enterContext(mock.patch.object(register, "BUNDLE", self.bundle))
+        self.cli = self.enterContext(mock.patch.object(register.subprocess, "run"))
+        self.cli.return_value.returncode = 0
 
     def run_cli(self, expected, *flags):
         out, err = io.StringIO(), io.StringIO()
@@ -35,26 +41,67 @@ class RegistrationTests(unittest.TestCase):
         for value in ENV.values():
             self.assertNotIn(value, out.getvalue() + err.getvalue())
         self.assertEqual(status, expected, err.getvalue())
-        return out.getvalue(), err.getvalue()
-
-    def replies(self, *items):
-        responses = []
-        for status, body in items:
-            response = mock.Mock(status=status)
-            response.read.return_value = json.dumps(body).encode()
-            responses.append(response)
-        self.https.return_value.getresponse.side_effect = responses
 
     def test_default_offline_without_credentials(self):
-        with mock.patch.dict(register.os.environ, {}, clear=True):
-            for args in ([], PLUGIN):
-                yaml, log = self.run_cli(0, *args)
-                self.assertIn("url: https://workflow.test:8443/mcp", yaml)
-                self.assertIn("saas_url: https://workflow.test:8443/api", yaml)
-                self.assertNotIn("example.com", yaml)
-                self.assertEqual("sha256=" in log, bool(args))
-        self.https.assert_not_called()
-        self.http.assert_not_called()
+        for i, args in enumerate(([], PLUGIN)):
+            root = self.root / f"release{i}"
+            self.run_cli(0, *args, "--release-dir", str(root))
+            cmd, = self.cli.call_args.args
+            self.assertEqual(cmd, ["infra", "service", "apply", "-f", str(root / "service.yaml"), "--dry-run"])
+            self.assertEqual(self.cli.call_args.kwargs["env"], {"PLATFORM_URL": "https://platform.test"})
+            yaml = (root / "service.yaml").read_text()
+            self.assertIn("url: https://workflow.test:8443/mcp", yaml)
+            self.assertIn("saas_url: https://workflow.test:8443/api", yaml)
+            self.assertIn("ui_panel: media-workflow", yaml)
+            for value in ["example.com", *ENV.values(), str(self.root)]:
+                self.assertNotIn(value, yaml)
+            if args:
+                self.assertIn('plugin:\n  id: media-workflow-web\n  version: "1.2.3"\n'
+                              '  lazy: true\n  bundle: ./dist/media-workflow.js\n', yaml)
+                self.assertEqual((root / "dist/media-workflow.js").read_bytes(), BUNDLE)
+            else:
+                self.assertNotIn("plugin:", yaml)
+                self.assertFalse((root / "dist").exists())
+
+    def test_keep_exact_release_without_overwriting(self):
+        root = self.root / "release"
+        args = [*PLUGIN, "--release-dir", str(root)]
+        self.run_cli(0, *args)
+        self.bundle.write_bytes(BUNDLE + b"// another build")
+        self.run_cli(1, *args, "--apply")
+        self.assertEqual((root / "dist/media-workflow.js").read_bytes(), BUNDLE)
+        self.cli.assert_called_once()
+
+    def test_delegate_once_with_correct_credential_scope_and_clean_up(self):
+        for flags, upload in (([], False), (PLUGIN, True), ([*PLUGIN, "--spec-only"], False)):
+            with self.subTest(flags=flags):
+                self.cli.reset_mock()
+                with mock.patch.dict(register.os.environ, {"INFRA_CLI": "/opt/Infra CLI/infra"}):
+                    self.run_cli(0, "--apply", *flags)
+                self.cli.assert_called_once()
+                cmd, = self.cli.call_args.args
+                self.assertEqual(cmd[:4], ["/opt/Infra CLI/infra", "service", "apply", "-f"])
+                self.assertFalse(Path(cmd[4]).parent.exists())
+                self.assertEqual(cmd[5:], ["--spec-only"] if "--spec-only" in flags else [])
+                env = self.cli.call_args.kwargs["env"]
+                self.assertEqual(env["REGISTRATION_TOKEN"], ENV["REGISTRATION_TOKEN"])
+                self.assertEqual(env.get("PLUGIN_ADMIN_TOKEN"), ENV["PLUGIN_ADMIN_TOKEN"] if upload else None)
+                for value in ENV.values():
+                    self.assertNotIn(value, repr(cmd))
+
+    def test_no_bundle_needed_for_existing_panel(self):
+        self.bundle.unlink()
+        with mock.patch.dict(register.os.environ, {"PLATFORM_URL": "https://infra.test",
+                                                   "REGISTRATION_TOKEN": ENV["REGISTRATION_TOKEN"]}, clear=True):
+            self.assertEqual(register.main(["--service-origin", "https://workflow.test", "--apply"]), 0)
+        self.assertEqual(self.cli.call_args.kwargs["env"]["PLATFORM_URL"], "https://infra.test")
+
+    def test_failure_never_retries_or_exposes_exception(self):
+        self.cli.return_value.returncode = 7
+        self.run_cli(7, "--apply", *PLUGIN)
+        self.cli.assert_called_once()
+        self.cli.side_effect = OSError(ENV["REGISTRATION_TOKEN"])
+        self.run_cli(1, "--apply", *PLUGIN)
 
     def test_origin_must_be_explicit_and_safe(self):
         for invalid in ("https://workflow.example.com", "https://EXAMPLE.com.", "http://service.test",
@@ -70,8 +117,6 @@ class RegistrationTests(unittest.TestCase):
         for flags in (["--plugin"], ["--version", "v1"], ["--plugin", "--version", "v1\nunsafe"],
                       ["--plugin", "--version", "x" * 65]):
             self.run_cli(1, "--apply", *flags)
-        with mock.patch.dict(register.os.environ, {"REGISTRATION_TOKEN": "token"}, clear=True):
-            self.run_cli(1, "--apply", *PLUGIN)
         with mock.patch.object(register, "METADATA") as metadata:
             metadata.read_bytes.return_value = b'{"lazy":true,"owns":{"panels":[{"id":"other"}]}}'
             self.run_cli(1, "--apply", *PLUGIN)
@@ -79,67 +124,26 @@ class RegistrationTests(unittest.TestCase):
             template.read_text.return_value = "apiVersion: nap.service/v1\nid: unexpected"
             self.run_cli(1, "--apply")
         for data in (b"", b"wrong entry", BUNDLE.replace(b'id:"media-workflow"', b'id:"other"')):
-            self.file.open.return_value.__enter__.return_value.read.return_value = data
+            self.bundle.write_bytes(data)
             self.run_cli(1, "--apply", *PLUGIN)
-        self.https.assert_not_called()
-
-    def test_no_insecure_fallback_when_tls_unavailable(self):
-        with mock.patch.object(register.http.client, "HTTPSConnection", None):
-            self.run_cli(1, "--apply")
-        self.http.assert_not_called()
-
-    def test_spec_only_without_plugin_credentials(self):
-        self.replies((200, {"changed": False}))
-        with mock.patch.dict(register.os.environ, {"REGISTRATION_TOKEN": ENV["REGISTRATION_TOKEN"]}, clear=True):
-            rendered, log = self.run_cli(0, "--apply")
-        self.file.open.assert_not_called()
-        self.assertIn("unchanged", log)
-        self.https.return_value.request.assert_called_once_with(
-            "PUT", "/services/v1/spec", body=rendered.encode(),
-            headers={"Authorization": "Bearer registration-secret", "Content-Type": "application/yaml"}
-        )
-
-    def test_upload_multipart_and_separate_credentials(self):
-        self.replies((200, [{"id": register.PLUGIN_ID, "version": "1.1.0"}]),
-                     (200, {"changed": True}),
-                     (200, {"id": register.PLUGIN_ID, "version": "1.2.3", "lazy": True, "bundle_size": len(BUNDLE)}))
-        self.run_cli(0, "--apply", *PLUGIN)
-        preflight, put, upload = self.https.return_value.request.call_args_list
-        self.assertEqual(preflight.args, ("GET", "/api/plugins/admin/list"))
-        self.assertEqual(preflight.kwargs["headers"], {"x-plugin-admin-token": "plugin-secret"})
-        self.assertEqual(put.args, ("PUT", "/services/v1/spec"))
-        self.assertNotIn("x-plugin-admin-token", put.kwargs["headers"])
-        self.assertEqual(upload.args, ("POST", "/api/plugins/admin"))
-        headers = upload.kwargs["headers"]
-        self.assertNotIn("Authorization", headers)
-        self.assertEqual(headers["x-plugin-admin-token"], "plugin-secret")
-        raw = f'Content-Type: {headers["Content-Type"]}\r\n\r\n'.encode() + upload.kwargs["body"]
-        parts = BytesParser(policy=policy.default).parsebytes(raw)
-        fields = {p.get_param("name", header="content-disposition"): p.get_payload(decode=True)
-                  for p in parts.iter_parts()}
-        self.assertEqual(fields["id"], b"media-workflow-web")
-        self.assertEqual(fields["version"], b"1.2.3")
-        self.assertEqual(fields["bundle"], BUNDLE)
-        self.assertEqual(json.loads(fields["metadata"]), json.loads(register.METADATA.read_bytes()))
-
-    def test_existing_version_aborts_before_put(self):
-        self.replies((200, [{"id": register.PLUGIN_ID, "version": "1.2.3"}]))
+        self.bundle.rename(self.root / "other")
+        self.bundle.symlink_to(self.root / "other")
         self.run_cli(1, "--apply", *PLUGIN)
-        self.assertEqual(self.https.return_value.request.call_count, 1)
+        self.cli.assert_not_called()
 
-    def test_no_redirect_no_failure_body_or_secret_logging(self):
-        self.replies((307, {"echo": ENV["REGISTRATION_TOKEN"]}))
-        self.run_cli(1, "--apply")
-        self.assertEqual(self.https.return_value.request.call_count, 1)
-        self.https.return_value.request.side_effect = OSError(ENV["REGISTRATION_TOKEN"])
-        self.run_cli(1, "--apply")
 
-    def test_partial_release_reports_the_completed_step(self):
-        self.replies((200, []), (200, {"changed": True}), (403, {"echo": ENV["PLUGIN_ADMIN_TOKEN"]}))
-        _, log = self.run_cli(1, "--apply", *PLUGIN)
-        self.assertIn("ServiceSpec changed", log)
-        self.assertIn("POST /api/plugins/admin returned HTTP 403", log)
-        self.assertEqual(self.https.return_value.request.call_count, 3)
+@unittest.skipUnless(os.environ.get("INFRA_CLI"), "set INFRA_CLI and run build:plugin for the CLI check")
+class BuiltPluginTests(unittest.TestCase):
+    def test_real_cli_can_preview_the_built_bundle_on_the_local_bridge(self):
+        command = [sys.executable, "-IB", str(Path(__file__).with_name("0002_local.py")),
+                   "preview", "--gateway", "172.20.0.1/16", *PLUGIN]
+        env = {"INFRA_CLI": os.environ["INFRA_CLI"], "PATH": os.environ["PATH"]}
+        receipt = json.loads(subprocess.check_output(command, env=env, timeout=15))
+        self.assertEqual(receipt["stage"], "dry-run")
+        self.assertEqual(receipt["service_id"], "media-workflow")
+        self.assertEqual(receipt["plugin"]["id"], "media-workflow-web")
+        self.assertEqual(receipt["plugin"]["version"], "1.2.3")
+        self.assertEqual(receipt["plugin"]["sha256"], hashlib.sha256(register.BUNDLE.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":

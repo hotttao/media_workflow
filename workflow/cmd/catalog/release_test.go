@@ -88,6 +88,20 @@ func TestPublicationLifecycle(t *testing.T) {
 			{"name": "other", "number": 2, "type": "string", "repeated": false},
 		}}, "")
 	}
+	t.Run("new draft receipts are owner scoped", func(t *testing.T) {
+		defer func() { owner = "alice" }()
+		owner = "producer"
+		const create = "create_workflow_draft"
+		graph := obj{"name": "storyboard", "nodes": []obj{{"key": "intro", "inputs": []obj{}}}}
+		saved := call(create, "intent", graph, "")
+		require.Equal(t, saved, call(create, "intent", graph, ""))
+		require.Equal(t, obj{"kind": "workflow.draft", "id": saved["workflow_id"], "revision": float64(1)}, saved["ref"])
+		call(create, "intent", obj{"name": "other", "nodes": []obj{}}, "request_conflict")
+		require.Len(t, call("list_workflow_drafts", "", obj{}, "")["items"], 1)
+		owner = "other"
+		call("get_workflow_draft", "", obj{"workflow_id": saved["workflow_id"]}, "not_found")
+		require.NotEqual(t, saved["workflow_id"], call(create, "intent", graph, "")["workflow_id"])
+	})
 	t.Run("private signatures and reusable graphs", func(t *testing.T) {
 		image, meta := create("CatalogImage"), create("CatalogSignal")
 		def := image["definition_id"]
