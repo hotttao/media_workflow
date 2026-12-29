@@ -21,7 +21,7 @@
 
 [工具契约与启动配置](docs/spec/0002_workflow/0001_catalog.md) · [实施计划](docs/plan/0001_workflow/0001_catalog.md) · [字段删除流程](docs/ddd/workflow/workflow/0005-field_change/field_change.md)
 
-在 `workflow/` 下为新服务配置独立的空 PostgreSQL 数据库 `CATALOG_DSN` 和凭据文件 `CATALOG_AUTH_FILE`，运行 `go run ./cmd/catalog -migrate`。默认监听 `127.0.0.1:18093`。可经 MCP 注册类型、保存和修改草稿、检查影响并在引用清零后删除字段。在画布绑定能力和图像声明后可发布、存为模板、执行任务并追溯上游与下游。见[工作流运行与设备接入](workflow/biz/workflow/runtime/README.md)。
+在 `workflow/` 下为新服务配置专用 PostgreSQL 数据库 `CATALOG_DSN`。接入 Infra 时配置[签发方和 JWKS 地址](deploy/0001_platform/0003_local.md#运行身份)。仅使用本地账户时配置 `CATALOG_AUTH_FILE`。运行 `go run ./cmd/catalog -migrate`。默认监听 `127.0.0.1:18093`。可经 MCP 注册类型、保存和修改草稿、检查影响并在引用清零后删除字段。在画布绑定能力和图像声明后可发布、存为模板、执行任务并追溯上游与下游。见[工作流运行与设备接入](workflow/biz/workflow/runtime/README.md)。
 
 ## 独立页面与平台接入
 
@@ -36,13 +36,15 @@
 
 浏览器访问 [工作流编辑页](http://127.0.0.1:18093/)，使用工作流访问令牌登录。新建声明后可编辑节点输入，在字段删除前查看受影响的草稿并跳到对应工作流。页面和 MCP 使用相同的声明、草稿和删除规则。
 
-[平台注册脚本](deploy/scripts/0002_platform/0001_register.py)默认只预览。用下面的命令检查本地配置。去掉 `--plugin --version 1.0.0` 可以只校验服务目录，无需编译插件。
+[平台注册脚本](deploy/scripts/0002_platform/0001_register.py)将声明和已构建的 JS 交给 `infra service apply`，默认离线预览。下面使用同级 Infra 仓库构建 CLI，示例的回环地址适用于本地测试进程。在 Docker 中部署 Infra 时使用[专用网桥和发布目录](deploy/0001_platform/0003_local.md)。
 
 ```sh
-python3 -IB deploy/scripts/0002_platform/0001_register.py --platform-url http://127.0.0.1:8080 --service-origin http://127.0.0.1:18093 --plugin --version 1.0.0
+export INFRA_CLI="$(mktemp -d)/infra"
+(cd ../media_infra && go build -o "$INFRA_CLI" ./control_plane/cmd/infra)
+python3 -IB deploy/scripts/0002_platform/0001_register.py --platform-url http://127.0.0.1:18000 --service-origin http://127.0.0.1:18093 --plugin --version 1.0.0
 ```
 
-[接入步骤与权限边界](docs/spec/0002_workflow/0001_catalog.md#平台接入)说明服务登记、应用启用与插件安装。服务内置可选的单实例 OAuth，公网域名、工作区授权与插件上线需由部署方配置。
+[接入步骤与权限边界](docs/spec/0002_workflow/0001_catalog.md#平台接入)说明插件安装、服务登记与应用启用。去掉 `--plugin --version 1.0.0` 会保留 `ui_panel`，实际登记时平台须已有唯一且启用的面板。内部服务使用 Infra 的定向凭据。未启用内部模式的独立部署仍可选用单实例 OAuth。
 
 ## 先看一条链路
 

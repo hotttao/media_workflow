@@ -172,7 +172,7 @@ workflow:
 | 读实例、订阅 | 授权身份和实例 ID 或消费游标 | 元数据、短期读授权或事件 / 无权不泄露存在性 |
 | 查询来源和下游 | 授权身份、资源 ID、方向、深度、数量上限和游标 | 可见资源及实际输入输出关系、后续游标 / 无权不泄露存在性 |
 
-**平台接入**　按 [ServiceSpec 示例](../../deploy/0001_platform/0001_service.yaml)申请 service_id 和目标 origin，签发短期注册令牌后 `PUT /services/v1/spec`。上线前把示例 URL 替换为服务真实 HTTPS 地址。工作区启用同一 ID 和 URL。ServiceSpec 只描述目录，资源、能力、租户与运行时权限由 Workflow 管理。[当前面板](0002_workflow/0001_catalog.md#平台接入)使用 `ui_panel: media-workflow`，独立上传插件，未提供删除回调。
+**平台接入**　按 [ServiceSpec 示例](../../deploy/0001_platform/0001_service.yaml)申请 service_id 和目标 origin，签发短期注册令牌后 `PUT /services/v1/spec`。上线前把示例 URL 替换为服务真实 HTTPS 地址。工作区启用同一 ID 和 URL。ServiceSpec 只描述目录，资源、能力、租户与运行时权限由 Workflow 管理。[当前面板](0002_workflow/0001_catalog.md#平台接入)使用 `ui_panel: media-workflow`，通过 `infra service apply` 安装或复用插件后再登记服务，未提供删除回调。
 
 多 App 共享时建议使用服务自身 OAuth 授权并校验绑定的工作区。专属 App 可选平台签名的调用者声明并验证受众、主体和工作区。`X-Workspace-ID`、会话 ID、目录令牌均不能独立授权业务。Worker 使用独立可撤销的执行凭证，经网关领取，不能直接从共享 Conductor 任意选队列。独立 SaaS 和面板另行授权。工作区删除通知只触发归属核对。
 

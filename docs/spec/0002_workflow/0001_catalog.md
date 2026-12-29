@@ -6,7 +6,7 @@
 
 ## 两个入口共用的调用约定
 
-运行环境为 Go 1.26.3、Hertz、官方 MCP Go SDK 和独立 PostgreSQL 数据库。进程读取 `CATALOG_DSN` 和 `CATALOG_AUTH_FILE`，后者是仅服务端可读的 JSON 数组。每项为 `{"token":"至少32个字节的随机值","owner":"标识","read_only":false}`。配置缺失、令牌重复、空主体时拒绝启动。首期在回环地址联调，服务各有自己的凭据与主体映射。调用方通过 Authorization Bearer 传令牌。工作区请求头、Agent 指令和 Scope 不能指定归属。只读身份的清单不列写工具，直接调用也拒绝。接入平台时由同一鉴权入口替换本地令牌解析。
+运行环境为 Go 1.26.3、Hertz、官方 MCP Go SDK 和独立 PostgreSQL 数据库。进程读取 `CATALOG_DSN`。内部服务按[运行身份](../../../deploy/0001_platform/0003_local.md#运行身份)配置信任来源。独立部署使用 `CATALOG_AUTH_FILE`，这是仅服务端可读的 JSON 数组。每项为 `{"token":"至少32个字节的随机值","owner":"标识","read_only":false}`。配置缺失、令牌重复、空主体时拒绝启动。首期在回环地址联调，服务各有自己的凭据与主体映射。调用方通过 Authorization Bearer 传令牌。工作区请求头、Agent 指令和 Scope 不能指定归属。只读身份的清单不列写工具，直接调用也拒绝。启用内部模式后，普通用户静态令牌只用于独立站登录，设备令牌只能使用授权的 MCP 操作。
 
 `GET /health` 检查数据库。`POST /mcp` 支持 initialize、tools/list 与 tools/call，使用无状态 JSON 响应，拒绝未知 Origin 和未认证调用。工具输入的 JSON Schema 与 Go 入参同源。单次 `{"items":[{"request_key":"客户端稳定键","input":{}}]}`，1 至 16 项，写入必填 request_key，查询省略。按请求顺序逐项处理，各项独立提交。响应的 structuredContent.results 按原序返回 `{"data":{...}}` 或 `{"code":"...","details":...}`，带同值 text。部分失败保留成功项。协议或工具不可见返回 JSON-RPC 错误，业务失败返回安全错误码，服务端记录错误类型但不记录凭据、输入正文或 DSN。
 
@@ -107,16 +107,16 @@
 
 ## 平台接入
 
-1. Workflow 提供方维护 [ServiceSpec](../../../deploy/0001_platform/0001_service.yaml)。用[发布工具](../../../deploy/scripts/0002_platform/0001_register.py)和明确的服务及平台 origin 预览，示例域名不可发布。`--apply` 使用短期 `REGISTRATION_TOKEN` 调用 `PUT /services/v1/spec`。首发写入目录，完全相同的重试返回 changed=false。令牌需覆盖服务 ID 和所有来源。
-2. 平台应用或工作区按 ID `media-workflow` 和完全一致的 `/mcp` 地址启用。Agent 走网关。注册不自动开通所有工作区，不授予业务权限。服务负责授权并按凭据解析主体，工作区头仅作上下文。
-3. 如需内嵌界面，`yarn build:catalog` 同时生成 `dist/catalog-plugin/media-workflow.js`。带 `--plugin --version 新版本号` 另用 `PLUGIN_ADMIN_TOKEN` 上传 `media-workflow-web`，在平台核实启用状态。[插件元数据](../../../deploy/0001_platform/0002_plugin.json) 声明面板 `media-workflow`，对应目录的 ui_panel。上传与服务登记独立，上传失败时先检查已登记的目录项。面板通过 `/_saas/media-workflow/*` 请求 `saas_url` 下的 API，不向浏览器暴露业务 Bearer 凭据。
-4. [Linux 本机发布](../../../deploy/0001_platform/0003_local.md)将 Workflow 的 MCP 与管理 API 独立登记到现有 Infra。按目标实例的服务目录和实际调用核验。公网部署另需 HTTPS 入口。插件另行安装，本地发布不声明未安装的面板。反向代理应正确设置上游 Host，隔离本地会话入口，避免公开本机登录和静态站。
+1. Workflow 提供方维护 [ServiceSpec](../../../deploy/0001_platform/0001_service.yaml)。[发布工具](../../../deploy/scripts/0002_platform/0001_register.py)用明确的服务与平台 origin 调用 `infra service apply`。默认仅预览。`--apply` 提交，注册令牌需覆盖服务 ID 和所有来源。
+2. 首次发布先运行 `npm --prefix ui_workflow run build:plugin`。使用 `--plugin --version 新版本号` 将 JS 与声明放入同一目录。CLI 使用 `PLUGIN_ADMIN_TOKEN` 预检、安装或复用 `media-workflow-web`，核对元数据后才用 `REGISTRATION_TOKEN` 提交携带插件摘要的完整声明。[面板归属](../../../deploy/0001_platform/0002_plugin.json)和运行时注册均须匹配 `ui_panel: media-workflow`。若已安装但登记失败，用同一份制品加 `--spec-only` 补交。省略插件参数时仍检查唯一启用的面板，不校验指定版本。
+3. 平台应用或工作区按 ID `media-workflow` 和完全一致的 `/mcp` 地址启用。Agent 走网关。面板先读取 `GET /_saas/media-workflow/session`，再经 `POST /_saas/media-workflow/catalog` 访问服务。服务按凭据判定权限。工作区头仅作上下文。
+4. [Linux 本机发布](../../../deploy/0001_platform/0003_local.md)保留面板声明，网桥允许会话读取与业务操作，禁止经桥接登录和退出。公网部署另需 HTTPS 入口，反向代理应正确设置上游 Host，避免公开本机登录和静态站。
 
 ## 任务、授权与验收
 
 [运行与设备适配](../../../workflow/biz/workflow/runtime/README.md)覆盖图像输入、租约和结果查证。`list_workflow_releases` 按首个根节点返回 definition_id，发布时要求所有根节点接受同一类型。历史已撤下版本仍可查询。`assemble_clip` 使用本机 FFmpeg 将 1 至 6 个有序图片资源合成为静音竖屏 MP4，生成独立 Job 和有序来源边。服务不决定哪些成片可以投放。
 
-可选 `CATALOG_OAUTH_ORIGIN` 配本服务无尾斜杠的来源，`CATALOG_OAUTH_CALLBACK` 配预先批准的完整平台回调。二者必须同时设置，使用 HTTPS 或 127.0.0.1 本机 HTTP。代理保留配置的 Host。仅公开所需 OAuth、MCP 和代理接口，保留本机登录边界。OAuth 支持授权码、S256 PKCE、刷新轮换、撤销和只读降权。单实例进程内保存授权，重启后重新授权。账户、API 密钥及设备身份由部署方隔离，设备名只选择队列。
+未配置 Infra 定向凭据时，可选 `CATALOG_OAUTH_ORIGIN` 配本服务无尾斜杠的来源，`CATALOG_OAUTH_CALLBACK` 配预先批准的完整平台回调。二者必须同时设置，使用 HTTPS 或 127.0.0.1 本机 HTTP。代理保留配置的 Host。仅公开所需 OAuth、MCP 和代理接口，保留本机登录边界。OAuth 支持授权码、S256 PKCE、刷新轮换、撤销和只读降权。单实例进程内保存授权，重启后重新授权。账户、API 密钥及设备身份由部署方隔离，设备名只选择队列。
 
 ## 能力直接调用与外部视频
 

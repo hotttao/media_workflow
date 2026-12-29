@@ -19,5 +19,5 @@ yarn build
 ## 构建与验证
 
 - `yarn build` 和 `yarn build:catalog` 均生成 `dist/catalog` 与 `dist/catalog-plugin/media-workflow.js`。也可分别运行 `yarn build:standalone` 和 `yarn build:plugin`。FlowGram 的连线插件需要应用显式安装 styled-components 这个 peer 依赖。
-- [插件入口](src/plugin.tsx)只注册 media-workflow，借助平台的工作区代理访问 Workflow。注册服务可单独进行，详见[平台接入](../README.md#独立页面与平台接入)。
+- [插件入口](src/plugin.tsx)只注册 media-workflow，借助平台的工作区代理访问 Workflow。`yarn build:plugin` 会把样式内联到单文件脚本。用 [Infra CLI 发布插件与目录项](../deploy/0001_platform/0003_local.md)，已安装的同一制品可以单独补交服务声明。
 - `yarn test`、`yarn dep-check`、`yarn knip`、`yarn i18n:check-keys` 和 [浏览器测试](contributing/e2e.md)。旧模板、作业与业务页面的测试随[组合站样本](../legacy/ui_combined/)保留。
