@@ -1,7 +1,7 @@
 apiVersion: nap.service/v1
 id: media-workflow
 label: Media Workflow
-description: 管理资源与工作流，发现并调用已授权的 Worker 能力，查询任务、视频结果与来源
+description: 管理工作流与通用资源。用 list_workflow_drafts 查找草稿，用 get_workflow_draft 按 ID 读取草稿，用 get_job 查看任务状态，用 trace_resource 追溯资源生成链路。可用工具和操作以当前会话实际授权为准。
 group: Tools
 mcp:
   url: https://workflow.example.com/mcp
