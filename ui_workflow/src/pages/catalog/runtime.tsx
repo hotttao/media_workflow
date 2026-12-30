@@ -18,6 +18,8 @@ type Plan = {
   }[];
 };
 export type Resource = {
+  job_id?: string;
+  evidence_kind?: string;
   resource_id: string;
   definition_id: string;
   name: string;
@@ -38,6 +40,7 @@ type Step = {
   outputs: Ports;
 };
 export type Job = {
+  direct?: boolean;
   job_id: string;
   name: string;
   version_id: string;
@@ -64,6 +67,7 @@ export type Trace = {
 type Page<T> = { items: T[]; next_after?: string };
 const active = (job: Job) =>
   ["queued", "running", "waiting"].includes(job.status);
+const cancellable = (job: Job) => active(job) || job.status === "paused";
 const short = (id: string) => id.slice(-8);
 const title = (r: Resource) =>
   `${r.name} · ${r.width} × ${r.height} · ${short(r.resource_id)}`;
@@ -289,7 +293,7 @@ export function Runtime() {
   }
   async function update(j: Job) {
     if (
-      active(j)
+      cancellable(j)
         ? !window.confirm(t("runtime.stop"))
         : j.steps.some((s) => s.binding !== "local") &&
           !window.confirm(t("runtime.external"))
@@ -297,7 +301,7 @@ export function Runtime() {
       return;
     upsert(
       await api.call<Job>(
-        active(j) ? "cancel_job" : "retry_job",
+        cancellable(j) ? "cancel_job" : "retry_job",
         { job_id: j.job_id },
         true,
       ),
@@ -465,16 +469,46 @@ export function Runtime() {
                 {job.error && (
                   <p className="risk">{t(`runtime.${job.error}`)}</p>
                 )}
-                {writable && job.version_id && job.status !== "succeeded" && (
-                  <button
-                    type="button"
-                    className={active(job) ? "risk" : "primary"}
-                    disabled={busy}
-                    onClick={() => attempt(() => update(job))}
-                  >
-                    {active(job) ? t("runtime.cancel") : t("runtime.retry")}
-                  </button>
-                )}
+                {session.can_resume_job &&
+                  job.direct &&
+                  job.status === "paused" &&
+                  (job.error === "login_required" ||
+                    job.error === "browser_unavailable") && (
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={busy}
+                      onClick={() =>
+                        attempt(async () => {
+                          if (window.confirm(t("runtime.resumeCheck")))
+                            upsert(
+                              await api.call<Job>(
+                                "resume_job",
+                                { job_id: job.job_id },
+                                true,
+                              ),
+                            );
+                        })
+                      }
+                    >
+                      {t("runtime.resume")}
+                    </button>
+                  )}
+                {writable &&
+                  (cancellable(job)
+                    ? session.can_cancel_job
+                    : job.version_id && job.status !== "succeeded") && (
+                    <button
+                      type="button"
+                      className={cancellable(job) ? "risk" : "primary"}
+                      disabled={busy}
+                      onClick={() => attempt(() => update(job))}
+                    >
+                      {cancellable(job)
+                        ? t("runtime.cancel")
+                        : t("runtime.retry")}
+                    </button>
+                  )}
                 {job.steps.map((step) => (
                   <article key={step.node_key}>
                     <div>
@@ -522,6 +556,14 @@ export function Runtime() {
                 </div>
                 <strong>{title(resource)}</strong>
                 <code>{resource.resource_id}</code>
+                {resource.evidence_kind === "user_selection" && (
+                  <strong>{t("runtime.userSelection")}</strong>
+                )}
+                {resource.job_id && (
+                  <code>
+                    {t("runtime.sourceJob")} · {resource.job_id}
+                  </code>
+                )}
                 <div className="wf-row">
                   <a download={saveAs(resource)} href={data}>
                     <Download />
@@ -538,7 +580,11 @@ export function Runtime() {
                     )}
                 </div>
                 <h2>{t("runtime.lineage")}</h2>
-                {!trace?.edges.length && <p>{t("runtime.origin")}</p>}
+                {!trace?.edges.length && (
+                  <p>
+                    {t(resource.job_id ? "runtime.noEdges" : "runtime.origin")}
+                  </p>
+                )}
                 {trace?.edges.map((edge) => (
                   <article
                     key={[edge.job_id, edge.node_key, edge.input_port].join(

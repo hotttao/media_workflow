@@ -11,13 +11,15 @@ var ErrUnbound = errors.New("unbound workflow node")
 var namePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$`)
 
 type Capability struct {
-	VideoDefinition string   `json:"video_definition_id,omitempty"`
-	Key             string   `json:"key"`
-	Parameter       string   `json:"parameter,omitempty"`
-	Binding         string   `json:"binding,omitempty"`
-	DefinitionID    string   `json:"definition_id,omitempty"`
-	Ports           []string `json:"ports,omitempty"`
-	Output          string   `json:"output,omitempty"`
+	InteractiveImage bool              `json:"interactive_image,omitempty"`
+	ImageInputs      *ImageConstraints `json:"image_inputs,omitempty"`
+	VideoDefinition  string            `json:"video_definition_id,omitempty"`
+	Key              string            `json:"key"`
+	Parameter        string            `json:"parameter,omitempty"`
+	Binding          string            `json:"binding,omitempty"`
+	DefinitionID     string            `json:"definition_id,omitempty"`
+	Ports            []string          `json:"ports,omitempty"`
+	Output           string            `json:"output,omitempty"`
 }
 
 var Builtins = []Capability{

@@ -31,6 +31,7 @@ export type GraphNode = {
   links?: { port: string; source: string; output: "image" }[];
 };
 export type Capability = {
+  interactive_image?: boolean;
   key: string;
   binding: string;
   ports: string[];

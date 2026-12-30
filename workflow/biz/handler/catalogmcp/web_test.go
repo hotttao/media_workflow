@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/common/ut"
 
@@ -95,6 +96,27 @@ var (
 	editor   = ut.Header{Key: "Authorization", Value: "Bearer " + editorToken}
 	viewer   = ut.Header{Key: "Authorization", Value: "Bearer " + viewerToken}
 )
+
+func TestSessionLimitsDeviceAndJobControls(t *testing.T) {
+	for _, tc := range []struct {
+		p             principal
+		admin, cancel bool
+	}{
+		{principal{role: "standalone"}, true, true},
+		{principal{role: "agent"}, false, true},
+		{principal{readOnly: true}, false, false},
+	} {
+		c := app.NewContext(0)
+		sessionInfo(c, tc.p)
+		var body map[string]any
+		if err := json.Unmarshal(c.Response.Body(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if body["can_publish_capability"] != tc.admin || body["can_retire_capability"] != tc.admin || body["can_resume_job"] != tc.admin || body["can_cancel_job"] != tc.cancel {
+			t.Fatal("unexpected action visibility", body)
+		}
+	}
+}
 
 func TestWebProxyOnly(t *testing.T) {
 	h, e := testWeb(t, false)

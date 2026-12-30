@@ -125,6 +125,15 @@ export function Metadata({
                 <p>
                   {row.mime_type} · {row.width} × {row.height}
                 </p>
+                {row.evidence_kind === "user_selection" && (
+                  <strong>{tr("runtime.userSelection")}</strong>
+                )}
+                {!list && row.job_id && validId(row.job_id) && (
+                  <p>
+                    {tr("runtime.sourceJob")} ·{" "}
+                    {link({ kind: "job", job_id: row.job_id }, row.job_id)}
+                  </p>
+                )}
                 {!list && <code>{row.sha256}</code>}
                 {!list && host.actions.includes("resource.trace") && (
                   <button
@@ -199,7 +208,7 @@ export function Metadata({
       })}
       {lineage && (
         <>
-          {!lineage.edges.length && <p>{tr("runtime.origin")}</p>}
+          {!lineage.edges.length && <p>{tr("runtime.noEdges")}</p>}
           {lineage.edges.map((edge, index) => (
             <div className="wf-sheet" key={index}>
               <div>

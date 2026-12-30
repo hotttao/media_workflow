@@ -24,6 +24,33 @@ unset CATALOG_WORKER_TOKEN
 
 在 workflow 模块运行 `go test ./biz/workflow/runtime ./cmd/catalog`。提供 RUNTIME_TEST_DSN 时增加隔离 schema 的 PostgreSQL 集成测试，账户需要建 schema 权限。测试覆盖链式变换、重复复用、跨任务来源、租约过期、取消、失败重试、回滚重投和逆序降级。
 
+## 本人选图的桌面任务
+
+先在独立 Catalog 数据库应用迁移至 `000008_interactive_image`。已登记相关能力、作业或产物时不能回退此迁移。此能力仅支持单步调用，未加入多节点画布。桌面端保管浏览器配置，用户自行在网页提交、下载，在桌面预览并选择一张结果。Workflow 只核验任务、输入、派发和交付的文件，不认证具体网站、模型或账号生成了图片。
+
+1. 为托管主体登记可用的图片资源声明。配置一条由本人这台设备独占的队列，如 `pull:chatgpt`。在 `CATALOG_AUTH_FILE` 中为同一主体单独配置 `role=worker`、`read_only=false` 和这一 `binding`。不要复用用户令牌或工作区令牌，勿将设备凭据传给网页。
+2. 在有发布权限的独立页面打开「生成方式 → 发布设备能力」，执行方式选「交互式生图」，填写能力标识、设备名和图像类型。示例设备名 `chatgpt`，无需输入 `pull:` 前缀。也可以用获准的管理员身份调用 `publish_workflow_capability`。替换图片声明 UUID 后，MCP 工具参数例如
+
+```json
+{"items":[{"request_key":"desk-setup-1","input":{"key":"chatgpt.image","interactive_image":true,"ports":["images"],"binding":"pull:chatgpt","definition_id":"<photo>"}}]}
+```
+
+3. 发现时读取 `list_workflow_capabilities` 返回中每项的 `interactive_image`、`image_inputs`、`binding`、`definition_id` 和 `output`。发布不表示设备在线。App 经 Infra 用户授权后，可在本人确认后调用 `invoke_workflow_capability`。仅获准查阅或建稿的 Agent 不会获得执行权。示例为纯提示词请求
+
+```json
+{"items":[{"request_key":"cup-1","input":{"capability":"chatgpt.image","inputs":{"images":[],"prompt":"白色背景中的蓝色杯子"}}}]}
+```
+
+4. 提示词去除首尾空白后为 1 至 7500 字符。传入 0 至 4 个同类型 PNG 或 JPEG 资源 ID，每张至多 1 MiB、1200 万像素。零图显式使用空数组。设备领取后按 `node.interactive_image`、`node.prompt` 和 `inputs.image_01` 至 `image_04` 核对。无图时 `inputs` 为空对象。通过 `get_resource` 读取参考图时，传当前 `lease` 和 `include_content=true`。同一张图重复使用时保留每个位置。
+5. 设备按租约续期。仅在本人选定 PNG 或 JPEG 后交付，限制同输入。调用 `complete_job_step` 时，使用原派发与回执键。例如
+
+```json
+{"items":[{"request_key":"cup-selected-1","input":{"job_id":"<job>","operation_id":"<operation>","lease_id":"<lease>","content_base64":"<PNG or JPEG base64>","evidence_kind":"user_selection"}}]}
+```
+
+6. 服务端校验回执与冻结签名一致，成功后从 `get_job.outputs.image` 取得结果。通过 `get_resource`、`list_resources` 或 `trace_resource.resources` 查看 `evidence_kind=user_selection` 与来源任务 `job_id`，纯提示词请求仍有任务来源。手动导入的普通文件没有任务证明。
+7. 设备可调用 `pause_job_step` 暂停。只有确认未交接、原因是 `login_required` 或 `browser_unavailable` 时，获准操作者才能用 `resume_job` 继续。结果不明时使用 `result_unknown`，禁止自动重发。失租重领后只核对原操作，不能用登录或浏览器故障绕过核查。撤销工作流任务不会撤销网页上已经发生的操作。
+
 ## 连接本机 ComfyUI
 
 使用[ComfyUI HTTP API](https://docs.comfy.org/development/comfyui-server/comms_routes)。只在可信设备上使用自己检查过的图与节点。外部扩展可能有独立的网络访问或计费行为。适配器自身只连接 127.0.0.1，不跟随重定向。测试使用受控 HTTP 替身，未启动模型。

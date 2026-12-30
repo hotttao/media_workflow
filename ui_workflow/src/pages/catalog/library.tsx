@@ -54,10 +54,13 @@ export function RegisterRecipe({ release }: { release: Release }) {
 
 function PublishCapability({ refresh }: { refresh: () => void }) {
   const { api, tr, definitions, run, busy, notify } = useCatalog();
+  const [interactive, setInteractive] = useState(false);
   return (
     <details className="wf-add-recipe">
       <summary>{tr("catalog.publishCapability")}</summary>
-      <p>{tr("catalog.signatureHelp")}</p>
+      <p>
+        {tr(interactive ? "catalog.interactiveHelp" : "catalog.signatureHelp")}
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -70,25 +73,43 @@ function PublishCapability({ refresh }: { refresh: () => void }) {
                 key: data.get("key"),
                 definition_id: data.get("definition"),
                 binding: `pull:${data.get("device")}`,
-                ports: String(data.get("ports"))
-                  .split(",")
-                  .map((port) => port.trim()),
+                ...(interactive
+                  ? { interactive_image: true, ports: ["images"] }
+                  : {
+                      ports: String(data.get("ports"))
+                        .split(",")
+                        .map((port) => port.trim()),
+                    }),
               },
               true,
             );
             form.reset();
+            setInteractive(false);
             refresh();
             notify(tr("catalog.capabilityRegistered"));
           });
         }}
       >
         <label>
+          {tr("catalog.executionMode")}
+          <select
+            disabled={busy}
+            value={interactive ? "interactive" : "transform"}
+            onChange={(e) => setInteractive(e.target.value === "interactive")}
+          >
+            <option value="transform">{tr("catalog.transform")}</option>
+            <option value="interactive">
+              {tr("catalog.interactiveImage")}
+            </option>
+          </select>
+        </label>
+        <label>
           {tr("catalog.capabilityKey")}
           <input
             name="key"
             required
             maxLength={96}
-            placeholder="comfy.image"
+            placeholder={interactive ? "chatgpt.image" : "comfy.image"}
             disabled={busy}
           />
         </label>
@@ -98,7 +119,7 @@ function PublishCapability({ refresh }: { refresh: () => void }) {
             name="device"
             required
             maxLength={96}
-            placeholder="comfy"
+            placeholder={interactive ? "chatgpt" : "comfy"}
             disabled={busy}
           />
         </label>
@@ -113,10 +134,12 @@ function PublishCapability({ refresh }: { refresh: () => void }) {
             ))}
           </select>
         </label>
-        <label>
-          {tr("catalog.inPorts")}
-          <input name="ports" required defaultValue="image" disabled={busy} />
-        </label>
+        {!interactive && (
+          <label>
+            {tr("catalog.inPorts")}
+            <input name="ports" required defaultValue="image" disabled={busy} />
+          </label>
+        )}
         <button type="submit" className="primary" disabled={busy}>
           <Plus />
           {tr("catalog.publishCapability")}
@@ -311,7 +334,7 @@ export function Library() {
         </article>
       ))}
       <h2>{tr("catalog.capabilities")}</h2>
-      {!session.read_only && <PublishCapability refresh={reload} />}
+      {session.can_publish_capability && <PublishCapability refresh={reload} />}
       {capabilities?.map((item) => (
         <div className="wf-hit" key={item.key}>
           <strong>
@@ -319,10 +342,13 @@ export function Library() {
             {item.binding === "local" ? tr("catalog.local") : item.binding}
           </strong>
           <small>
-            {typeName(item.definition_id)} · {item.ports.join(" + ")} →{" "}
-            {item.output}
+            {typeName(item.definition_id)} ·{" "}
+            {item.interactive_image
+              ? tr("catalog.interactiveImage")
+              : item.ports.join(" + ")}{" "}
+            → {item.output}
           </small>
-          {!session.read_only && item.binding !== "local" && (
+          {session.can_retire_capability && item.binding !== "local" && (
             <button
               className="risk"
               type="button"

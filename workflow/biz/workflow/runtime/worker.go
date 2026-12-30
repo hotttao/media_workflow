@@ -31,7 +31,8 @@ type Claim struct {
 	Node      d.Node            `json:"node"`
 }
 type Receipt struct {
-	Video *VideoReceipt `json:"video,omitempty"`
+	EvidenceKind string        `json:"evidence_kind,omitempty"`
+	Video        *VideoReceipt `json:"video,omitempty"`
 	LeaseKey
 	Content string `json:"content_base64,omitempty"`
 	Failed  bool   `json:"failed,omitempty"`
@@ -111,12 +112,12 @@ func (s Service) Renew(ctx context.Context, o string, k LeaseKey) (*Claim, error
 }
 func (s Service) Complete(ctx context.Context, o string, in Receipt) (d.Job, error) {
 	if in.Video != nil {
-		if in.Failed || in.Content != "" {
+		if in.Failed || in.Content != "" || in.EvidenceKind != "" {
 			return d.Job{}, d.Invalid
 		}
 		return s.deliverVideo(ctx, o, in)
 	}
-	if in.Failed == (in.Content != "") {
+	if in.Failed == (in.Content != "") || in.Failed && in.EvidenceKind != "" {
 		return d.Job{}, d.Invalid
 	}
 	var data []byte
@@ -129,9 +130,9 @@ func (s Service) Complete(ctx context.Context, o string, in Receipt) (d.Job, err
 		}
 		failure = ""
 	}
-	return s.complete(ctx, o, in.LeaseKey, data, failure, false)
+	return s.complete(ctx, o, in.LeaseKey, data, failure, in.EvidenceKind, false)
 }
-func (s Service) complete(ctx context.Context, o string, k LeaseKey, data []byte, failure string, local bool) (d.Job, error) {
+func (s Service) complete(ctx context.Context, o string, k LeaseKey, data []byte, failure, evidence string, local bool) (d.Job, error) {
 	e, err := s.active(ctx, o, k, local)
 	if err != nil {
 		return d.Job{}, err
@@ -151,7 +152,16 @@ func (s Service) complete(ctx context.Context, o string, k LeaseKey, data []byte
 			return d.Job{}, err
 		}
 	} else {
-		r, err := s.store(ctx, o, d.Resource{Definition: n.Definition, Name: n.Key, Job: e.Job.ID, Node: n.Key, Port: "image"}, data)
+		// Only the frozen signature may establish the kind of evidence.
+		// A device must acknowledge manual selection; it cannot claim authorship.
+		result := d.Resource{Definition: n.Definition, Name: n.Key, Job: e.Job.ID, Node: n.Key, Port: "image"}
+		if n.InteractiveImage {
+			result.EvidenceKind = d.UserSelection
+		}
+		if evidence != result.EvidenceKind {
+			return d.Job{}, d.Invalid
+		}
+		r, err := s.store(ctx, o, result, data)
 		if err != nil {
 			return d.Job{}, err
 		}
@@ -224,7 +234,7 @@ func (s Service) RunOnce(ctx context.Context, tx Transactions) error {
 		failure = "transform_failed"
 	}
 	return tx.RunInTx(ctx, func(ctx context.Context) error {
-		_, err := s.complete(ctx, o, claim.LeaseKey, data, failure, true)
+		_, err := s.complete(ctx, o, claim.LeaseKey, data, failure, "", true)
 		return err
 	})
 }

@@ -29,7 +29,7 @@ type Invocation struct {
 // direct job freezes one node without publishing a persistent graph.
 func (s Service) Invoke(ctx context.Context, owner string, in Invocation, source CapabilitySource) (d.Job, error) {
 	var zero d.Job
-	if len(in.Inputs.Images) < 1 || len(in.Inputs.Images) > 32 {
+	if in.Inputs.Images == nil || len(in.Inputs.Images) > 32 {
 		return zero, d.Invalid
 	}
 	c := draft.Capability{Key: in.Capability, Binding: "local", Ports: []string{"image"}}
@@ -51,11 +51,17 @@ func (s Service) Invoke(ctx context.Context, owner string, in Invocation, source
 	}
 	prompt := strings.TrimSpace(in.Inputs.Prompt)
 	video := c.VideoDefinition != ""
-	if video {
-		if len(in.Inputs.Images) < 2 || len(in.Inputs.Images) > 8 || prompt == "" || utf8.RuneCountInString(prompt) > 7500 || strings.ContainsRune(prompt, 0) {
+	ordered := video || c.InteractiveImage
+	if ordered {
+		minRefs, maxRefs, output := 2, 8, c.VideoDefinition
+		if c.InteractiveImage {
+			// With no reference, the frozen declaration is the only output type.
+			minRefs, maxRefs, output = 0, draft.MaxImageReferences, c.DefinitionID
+		}
+		if len(in.Inputs.Images) < minRefs || len(in.Inputs.Images) > maxRefs || prompt == "" || utf8.RuneCountInString(prompt) > draft.MaxPromptChars || strings.ContainsRune(prompt, 0) {
 			return zero, d.Invalid
 		}
-		if err := s.Repo.Definition(ctx, owner, c.VideoDefinition); err != nil {
+		if err := s.Repo.Definition(ctx, owner, output); err != nil {
 			return zero, err
 		}
 	} else if len(in.Inputs.Images) != len(c.Ports) || in.Inputs.Prompt != "" {
@@ -70,7 +76,7 @@ func (s Service) Invoke(ctx context.Context, owner string, in Invocation, source
 		if err != nil {
 			return zero, err
 		}
-		if !strings.HasPrefix(r.Mime, "image/") || video && (r.Mime != "image/png" && r.Mime != "image/jpeg") {
+		if !strings.HasPrefix(r.Mime, "image/") || ordered && (r.Mime != "image/png" && r.Mime != "image/jpeg") {
 			return zero, d.BadImage
 		}
 		if c.DefinitionID == "" {
@@ -79,13 +85,13 @@ func (s Service) Invoke(ctx context.Context, owner string, in Invocation, source
 		if c.DefinitionID != r.Definition {
 			return zero, d.Mismatch
 		}
-		if video {
+		if ordered {
 			inputs[fmt.Sprintf("image_%02d", i+1)] = id
 		} else {
 			inputs[c.Ports[i]] = id
 		}
 	}
-	n := d.Node{Key: "invoke", Capability: c.Key, Binding: c.Binding, Definition: c.DefinitionID, VideoDefinition: c.VideoDefinition, Prompt: prompt}
+	n := d.Node{Key: "invoke", Capability: c.Key, Binding: c.Binding, Definition: c.DefinitionID, VideoDefinition: c.VideoDefinition, Prompt: prompt, InteractiveImage: c.InteractiveImage}
 	plan := d.Plan{Nodes: []d.Node{n}}
 	snapshot, err := json.Marshal(plan)
 	if err != nil {

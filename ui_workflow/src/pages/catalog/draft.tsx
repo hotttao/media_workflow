@@ -71,7 +71,14 @@ export function DraftEditor({
       .list<Capability>("list_workflow_capabilities")
       .then((items) => {
         if (!ignore)
-          setCapabilities(items.filter((c) => c.binding !== "local"));
+          setCapabilities(
+            items.filter(
+              (c) =>
+                c.binding !== "local" &&
+                !c.interactive_image &&
+                c.output !== "video",
+            ),
+          );
       })
       .catch((err) => {
         if (!ignore) setError(err);

@@ -55,8 +55,13 @@ func (s Service) Pause(ctx context.Context, o string, p Pause) (d.Job, error) {
 		return d.Job{}, err
 	}
 	n, step := e.Current()
-	if !e.Job.Direct || n.VideoDefinition == "" {
+	if !e.Job.Direct || (n.VideoDefinition == "" && !n.InteractiveImage) {
 		return d.Job{}, d.Invalid
+	}
+	// A reissued lease cannot prove that the previous holder never
+	// handed the request to the user. Keep this pause non-resumable.
+	if n.InteractiveImage && step.Reconcile && (p.Reason == "login_required" || p.Reason == "browser_unavailable") {
+		p.Reason = "result_unknown"
 	}
 	e.Job.Error = p.Reason
 	e.Job.Status = "paused"
@@ -64,8 +69,10 @@ func (s Service) Pause(ctx context.Context, o string, p Pause) (d.Job, error) {
 	e.Job.Updated = time.Now().UTC()
 	e.Lease = ""
 	e.Expires = time.Time{}
-	if err = s.Repo.ClearParts(ctx, o, p.Job); err != nil {
-		return d.Job{}, err
+	if n.VideoDefinition != "" {
+		if err = s.Repo.ClearParts(ctx, o, p.Job); err != nil {
+			return d.Job{}, err
+		}
 	}
 	return e.Job, s.Repo.Save(ctx, e)
 }

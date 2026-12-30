@@ -11,7 +11,9 @@
 | 外部应用 media-agent | [资产管理子域](assets/BOUNDARY.md) · [迁移样本](../../legacy/assets/) | 自有业务属性、用户能否将资源编入资产库、如何展示与检索 |
 | 平台目录和身份 | 外部 media_infra 的 control_plane、identity、agent_gateway | 目录发布、平台授权、工作区绑定与代理。Workflow 自行裁定资源权限 |
 
-Conductor 决定任务就绪，S3 保存字节。`ui_workflow` 与 Agent 共享服务端草稿，独立显示布局和执行进度。运行组件可以复用旧 `cmd/managed_worker` 的转发方式。旧站点和旧委托适配器的现状见[源码核对](../human/0001_resource-workflow/0003_agent-nodes.md)。
+[桌面生图与交付](../../../media_infra/docs/ddd/workflow/0004-desktop-image/desktop-image.md)是基于当前 Catalog 的设计目标。桌面端保管浏览器配置和选图，Workflow 只认执行绑定、请求和交付证据。此次沿用 PostgreSQL 任务领取与附件，不依赖下述目标架构中的外部调度和存储。
+
+目标架构中，Conductor 决定任务就绪，S3 保存字节。`ui_workflow` 与 Agent 共享服务端草稿，独立显示布局和执行进度。运行组件可以复用旧 `cmd/managed_worker` 的转发方式。旧站点和旧委托适配器的现状见[源码核对](../human/0001_resource-workflow/0003_agent-nodes.md)。
 
 ```mermaid
 flowchart LR

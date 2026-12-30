@@ -12,6 +12,8 @@
 | [执行](domain/0004-execution/execution.md) | Job、StepRun、Dispatch、Decision | 幂等提交、有效尝试、选中候选、取消与完成 |
 | [资源实例](domain/0005-resource/resource.md) | Resource、Artifact、Provenance | 真实对象、可读性、生成来源与保留权 |
 
+**桌面生图设计**　[交互式单步执行](workflow/0002-execution/execution.md#desktop-image)复用能力、执行与资源领域。浏览器、站点身份和人工选图由 [Media Desktop](../../../../media_desktop/docs/ddd/desktop/BOUNDARY.md)持有。交互式绑定不授予无人值守资格，平台按可证明的事实描述资源来源。
+
 **插件边界**　用户发布的是具名端口与调用契约。Workflow 验证和存储声明，调度授权执行者。插件代码、模型和第三方协议由发布者部署在 Web API 或本地进程。节点目录从已发布的 Recipe 和已授权的绑定生成，不为每个节点新增平台服务、MCP 工具或前端插件。
 
 **协作约束**　身份服务证明主体，Workflow 按本服务的授权规则检查声明、能力、资源与执行绑定。调用工作区可用于定位执行环境，不能据此决定商品或人物的读取权。Worker 注册不能授予能力，上传成功不能宣布节点完成。引擎回执证明任务投递状况，Workflow 基于当前代次、对象核验和持久记录裁定业务成功。资产消费延迟不阻塞结果可见。

@@ -197,6 +197,7 @@ func TestRuntimePostgres(t *testing.T) {
 	// Roll back only the direct jobs before exercising the guarded downgrade.
 	require.ErrorIs(t, db.Transaction(func(testDB *gorm.DB) error {
 		verifyDirectVideo(t, testDB, def, root.ID)
+		verifyInteractiveImage(t, testDB, def, root.ID, img)
 		return d.Closed
 	}), d.Closed)
 	for i := len(paths) - 1; i >= 0; i-- {

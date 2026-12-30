@@ -19,20 +19,23 @@ var (
 	TooLarge = errors.New("image_too_large")
 )
 
+const UserSelection = "user_selection"
+
 type Resource struct {
-	ID         string    `json:"resource_id"`
-	Definition string    `json:"definition_id"`
-	Name       string    `json:"name"`
-	Mime       string    `json:"mime_type"`
-	Size       int       `json:"size"`
-	Hash       string    `json:"sha256"`
-	Width      int       `json:"width"`
-	Height     int       `json:"height"`
-	Created    time.Time `json:"created_at"`
-	Job        string    `json:"job_id,omitempty"`
-	Node       string    `json:"node_key,omitempty"`
-	Port       string    `json:"port,omitempty"`
-	Content    []byte    `json:"content_base64,omitempty"`
+	EvidenceKind string    `json:"evidence_kind,omitempty"`
+	ID           string    `json:"resource_id"`
+	Definition   string    `json:"definition_id"`
+	Name         string    `json:"name"`
+	Mime         string    `json:"mime_type"`
+	Size         int       `json:"size"`
+	Hash         string    `json:"sha256"`
+	Width        int       `json:"width"`
+	Height       int       `json:"height"`
+	Created      time.Time `json:"created_at"`
+	Job          string    `json:"job_id,omitempty"`
+	Node         string    `json:"node_key,omitempty"`
+	Port         string    `json:"port,omitempty"`
+	Content      []byte    `json:"content_base64,omitempty"`
 }
 
 type Edge struct {
@@ -54,14 +57,15 @@ type Params struct {
 	Angle int `json:"angle,omitempty"`
 }
 type Node struct {
-	VideoDefinition string `json:"video_definition_id,omitempty"`
-	Prompt          string `json:"prompt,omitempty"`
-	Key             string `json:"key"`
-	Capability      string `json:"capability"`
-	Binding         string `json:"binding"`
-	Params          Params `json:"params"`
-	Definition      string `json:"definition_id"`
-	Links           []Link `json:"links"`
+	InteractiveImage bool   `json:"interactive_image,omitempty"`
+	VideoDefinition  string `json:"video_definition_id,omitempty"`
+	Prompt           string `json:"prompt,omitempty"`
+	Key              string `json:"key"`
+	Capability       string `json:"capability"`
+	Binding          string `json:"binding"`
+	Params           Params `json:"params"`
+	Definition       string `json:"definition_id"`
+	Links            []Link `json:"links"`
 }
 type Plan struct {
 	Nodes []Node `json:"nodes"`

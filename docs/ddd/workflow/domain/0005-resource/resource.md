@@ -78,7 +78,8 @@ ResourceReady 在记录、附件和来源一并提交后产生。ResourceRetired
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | output_id | uuid | 输出实例 |
-| source | text | import 或 generation |
+| source | text | import 或 generation，后者表示由作业交付 |
+| evidence_kind | text | 交付证据类别，区分本人选图、可核验执行回执和缺少进一步证明 |
 | job_id | uuid? | 生成时必填 |
 | step_run_id | uuid? | 生成节点 |
 | dispatch_id | uuid? | 获选派发 |
@@ -90,6 +91,8 @@ ResourceReady 在记录、附件和来源一并提交后产生。ResourceRetired
 #### 约束与索引
 
 output_id 唯一，生成时按选中派发、候选、端口和输出序号唯一。导入无生成字段。按 job_id、step_run_id 和输入资源 ID 建反查索引。由 Job 固定计划定位流程版本、Recipe、能力与绑定。
+
+[交互式单步执行](../../workflow/0002-execution/execution.md#desktop-image)的本人选图必须标明证据类别，展示为“任务交付 · 本人选图”。可回溯原 Job、能力声明、操作号、原序号和交付摘要。请求指定的目标网站不能当作产物来源证明。零参考图保留作业来源，输入边为空。脱离任务手动导入的图片只记导入。证据类别按冻结的交付方式及实际证据裁定，不能由客户端自报升级。
 
 同一资源可多次出现在输入列表中。保留每个位置，展示节点可去重，边不能丢失。依赖只能来自获选派发已固定的输入。对外区分“本次请求提供”“能按输出映射证明”和“执行端附带证据”。若生成模型一次返回多张图片且没有逐项证据，每张图仅可展示共同请求范围，不能断定每张图用了某张参考图。
 

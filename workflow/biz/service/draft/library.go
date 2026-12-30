@@ -55,7 +55,7 @@ func (l Library) AddCapability(ctx context.Context, owner string, c domain.Capab
 	if _, _, err := l.Repo.Definition(ctx, owner, c.DefinitionID); err != nil {
 		return domain.Capability{}, err
 	}
-	return c, l.Repo.AddCapability(ctx, owner, c)
+	return c.Describe(), l.Repo.AddCapability(ctx, owner, c)
 }
 
 func (l Library) RetireCapability(ctx context.Context, owner, key string, confirm bool) error {
@@ -95,7 +95,9 @@ func (l Library) Capabilities(ctx context.Context, owner string, f domain.Filter
 			page.Items = append(page.Items, c)
 		}
 	}
-	page.Items = append(page.Items, extra...)
+	for _, c := range extra {
+		page.Items = append(page.Items, c.Describe())
+	}
 	slices.SortFunc(page.Items, func(a, b domain.Capability) int { return strings.Compare(a.Key, b.Key) })
 	if len(page.Items) >= f.Limit {
 		page.Items = page.Items[:f.Limit-1]

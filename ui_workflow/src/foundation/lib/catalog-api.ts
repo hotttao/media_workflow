@@ -1,4 +1,11 @@
-export type Session = { owner: string; read_only: boolean };
+export type Session = {
+  owner: string;
+  read_only: boolean;
+  can_publish_capability?: boolean;
+  can_retire_capability?: boolean;
+  can_resume_job?: boolean;
+  can_cancel_job?: boolean;
+};
 type Page<T> = { items: T[]; next_after?: string };
 export class RequestError extends Error {
   readonly details?: unknown;

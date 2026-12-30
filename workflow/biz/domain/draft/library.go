@@ -48,9 +48,31 @@ func ValidCapabilityKey(key string) bool {
 	return namePattern.MatchString(key) && !strings.HasPrefix(key, "builtin.")
 }
 
+// ImageConstraints describes a direct, user-assisted image request. Callers
+// cannot supply their own limits when publishing a capability.
+type ImageConstraints struct {
+	MinImages      int  `json:"min_images"`
+	MaxImages      int  `json:"max_images"`
+	PromptRequired bool `json:"prompt_required"`
+	MaxPromptChars int  `json:"max_prompt_chars"`
+}
+
+const MaxPromptChars = 7500
+const MaxImageReferences = 4
+
+func (c Capability) Describe() Capability {
+	if c.InteractiveImage {
+		c.ImageInputs = &ImageConstraints{MaxImages: MaxImageReferences, PromptRequired: true, MaxPromptChars: MaxPromptChars}
+	}
+	return c
+}
+
 func (c Capability) Validate() error {
 	device, pull := strings.CutPrefix(c.Binding, "pull:")
 	if !ValidCapabilityKey(c.Key) || !ValidID(c.DefinitionID) || !pull || !namePattern.MatchString(device) || len(c.Ports) < 1 || len(c.Ports) > 32 {
+		return ErrInvalid
+	}
+	if c.InteractiveImage && (c.VideoDefinition != "" || !slices.Equal(c.Ports, []string{"images"})) {
 		return ErrInvalid
 	}
 	if c.VideoDefinition != "" && (!ValidID(c.VideoDefinition) || strings.EqualFold(c.DefinitionID, c.VideoDefinition) || !slices.Equal(c.Ports, []string{"images"})) {
@@ -67,7 +89,7 @@ func (c Capability) Validate() error {
 }
 
 func (c Capability) Accepts(n Node) bool {
-	if c.VideoDefinition != "" || c.Key != n.Capability || c.Binding != n.Binding || !strings.EqualFold(c.DefinitionID, n.DefinitionID) {
+	if c.InteractiveImage || c.VideoDefinition != "" || c.Key != n.Capability || c.Binding != n.Binding || !strings.EqualFold(c.DefinitionID, n.DefinitionID) {
 		return false
 	}
 	if len(n.Links) == 0 {

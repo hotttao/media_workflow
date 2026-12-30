@@ -306,6 +306,39 @@ test.each([
   expect(panel.submit()).toBeNull();
 });
 
+test("manual selection remains linked to its job even without source images", async () => {
+  const host = makeHost("resource.get", "resource.trace", "job.get");
+  const image = {
+    resource_id: id,
+    name: "Cup",
+    mime_type: "image/png",
+    job_id: other,
+    evidence_kind: "user_selection",
+  };
+  host.invoke.mockResolvedValueOnce(image).mockResolvedValueOnce({
+    resources: [image],
+    edges: [],
+  });
+  const { root } = mount(host, { kind: "resource", resource_id: id });
+  await waitFor(() =>
+    expect(root.textContent).toContain(i18n.t("runtime.userSelection")),
+  );
+  const click = (label: string) =>
+    fireEvent.click(
+      required(
+        Array.from(root.querySelectorAll("button")).find(
+          (b) => b.textContent === label,
+        ),
+      ),
+    );
+  click(i18n.t("runtime.lineage"));
+  await waitFor(() =>
+    expect(root.textContent).toContain(i18n.t("runtime.noEdges")),
+  );
+  click(other);
+  expect(host.onNavigate).toHaveBeenCalledWith({ kind: "job", job_id: other });
+});
+
 test("switching target disposes the prior client and ignores late results", async () => {
   const host = makeHost("draft.get");
   let finish!: (value: unknown) => void;

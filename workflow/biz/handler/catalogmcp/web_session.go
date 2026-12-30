@@ -131,7 +131,13 @@ func (a *webAPI) session(ctx context.Context, c *app.RequestContext) {
 }
 
 func sessionInfo(c *app.RequestContext, p principal) {
-	c.JSON(200, map[string]any{"owner": p.owner, "read_only": p.readOnly})
+	c.JSON(200, map[string]any{
+		"owner": p.owner, "read_only": p.readOnly,
+		"can_publish_capability": p.permits("publish_workflow_capability", true),
+		"can_retire_capability":  p.permits("retire_workflow_capability", true),
+		"can_resume_job":         p.permits("resume_job", true),
+		"can_cancel_job":         p.permits("cancel_job", true),
+	})
 }
 
 func setWebCookie(c *app.RequestContext, key, value string, maxAge int) {
