@@ -1,9 +1,121 @@
-apiVersion: nap.service/v1
+apiVersion: nap.service/v2
 id: media-workflow
 label: Media Workflow
-description: 管理工作流与通用资源。用 list_workflow_drafts 查找草稿，用 get_workflow_draft 按 ID 读取草稿，用 get_job 查看任务状态，用 trace_resource 追溯资源生成链路。可用工具和操作以当前会话实际授权为准。
+description: 管理工作流与通用资源。用 list_workflow_drafts 查找草稿，用 get_workflow_draft 读取当前修订，用 get_job 查看任务状态，用 trace_resource 追溯资源生成链路。仅在当前工具包含 create_workflow_draft 且用户要求新建时建稿，已有草稿交给用户编辑。
 group: Tools
 mcp:
   url: https://workflow.example.com/mcp
 saas_url: https://workflow.example.com/api
 ui_panel: media-workflow
+plugin:
+  id: media-workflow-web
+  version: "REPLACE_VERSION"
+  lazy: true
+  bundle: ./dist/media-workflow.js
+access:
+  - source: agent
+    operations:
+      - list_definitions
+      - get_definition
+      - describe_definition
+      - inspect_field_removal
+      - list_workflow_capabilities
+      - list_workflow_recipes
+      - list_workflow_drafts
+      - get_workflow_draft
+      - list_workflow_releases
+      - get_workflow_release
+      - list_jobs
+      - get_job
+      - list_resources
+      - get_resource
+      - trace_resource
+      - create_workflow_draft
+  - source: panel
+    method: GET
+    path: /api/session
+    operations:
+      - session.read
+      - create_definition
+      - register_definition
+      - remove_definition_field
+      - cascade_remove_definition_field
+      - publish_workflow_capability
+      - retire_workflow_capability
+      - register_workflow_recipe
+      - retire_workflow_recipe
+      - create_draft_from_recipe
+      - save_workflow_draft
+      - delete_workflow_draft
+      - publish_workflow
+      - retire_workflow
+      - submit_job
+      - cancel_job
+      - resume_job
+      - retry_job
+      - import_resource
+  - source: panel
+    method: POST
+    path: /api/catalog
+    operations:
+      - list_definitions
+      - describe_definition
+      - inspect_field_removal
+      - create_definition
+      - register_definition
+      - remove_definition_field
+      - cascade_remove_definition_field
+      - list_workflow_capabilities
+      - publish_workflow_capability
+      - retire_workflow_capability
+      - list_workflow_recipes
+      - register_workflow_recipe
+      - retire_workflow_recipe
+      - create_draft_from_recipe
+      - list_workflow_drafts
+      - get_workflow_draft
+      - save_workflow_draft
+      - delete_workflow_draft
+      - publish_workflow
+      - retire_workflow
+      - list_workflow_releases
+      - get_workflow_release
+      - list_jobs
+      - get_job
+      - submit_job
+      - cancel_job
+      - resume_job
+      - retry_job
+      - list_resources
+      - get_resource
+      - trace_resource
+      - import_resource
+  - source: app
+    method: POST
+    path: /api/catalog
+    operations:
+      - list_definitions
+      - get_definition
+      - describe_definition
+      - create_definition
+      - register_definition
+      - list_workflow_capabilities
+      - invoke_workflow_capability
+      - list_workflow_drafts
+      - get_workflow_draft
+      - create_workflow_draft
+      - save_workflow_draft
+      - publish_workflow
+      - list_workflow_releases
+      - get_workflow_release
+      - list_jobs
+      - get_job
+      - submit_job
+      - cancel_job
+      - list_resources
+      - get_resource
+      - trace_resource
+      - import_resource
+      - retain_resource
+      - release_resource
+      - assemble_clip

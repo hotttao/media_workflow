@@ -198,11 +198,16 @@ func TestInfraWebAccess(t *testing.T) {
 	const session = "/api/session"
 	const catalogPath = "/api/catalog"
 	for _, tc := range []struct {
-		ops      []string
-		readOnly string
-	}{{[]string{"session.read", "edit"}, "false"}, {[]string{"session.read", "claim_job_step", "missing", "get_resource"}, "true"}} {
+		ops              []string
+		readOnly, writes string
+	}{
+		{[]string{"session.read", "save_workflow_draft"}, "false", `["save_workflow_draft"]`},
+		{[]string{"session.read", "save_workflow_draft", "edit", "claim_job_step", "missing", "get_resource"}, "false", `["edit","save_workflow_draft"]`},
+		{[]string{"session.read", "claim_job_step", "missing", "get_resource"}, "true", "[]"},
+	} {
 		got := requestWeb(t, h, 200, "GET", session, "", grant("panel", session, tc.ops...))
-		if !strings.Contains(got.Body.String(), `"owner":"viewer-2"`) || !strings.Contains(got.Body.String(), `"read_only":`+tc.readOnly) || len(got.Header().Peek("Set-Cookie")) != 0 {
+		if !strings.Contains(got.Body.String(), `"owner":"viewer-2"`) || !strings.Contains(got.Body.String(), `"read_only":`+tc.readOnly) ||
+			!strings.Contains(got.Body.String(), `"write_operations":`+tc.writes) || len(got.Header().Peek("Set-Cookie")) != 0 {
 			t.Fatal("wrong session", got.Body)
 		}
 	}
@@ -219,6 +224,8 @@ func TestInfraWebAccess(t *testing.T) {
 	for _, bad := range []jwt.MapClaims{{"client_id": "forged"}, {"workspace_id": ""}, {"session_id": "forged"}, {"actor": "agent_gateway"}} {
 		requestWeb(t, h, 401, "POST", catalogPath, editBody, jsonType, bearer(f.token("panel", catalogPath, []string{"edit"}, bad)))
 	}
+	// A GET hint cannot authorize a catalog POST, even for the same owner.
+	requestWeb(t, h, 403, "POST", catalogPath, editBody, jsonType, grant("panel", catalogPath, "get_resource"))
 	requestWeb(t, h, 403, "POST", catalogPath, editBody, jsonType, grant("app", catalogPath, "get_resource"))
 	requestWeb(t, h, 401, "POST", catalogPath, editBody, jsonType, bearer(f.token("app", catalogPath, []string{"edit"}, jwt.MapClaims{"managed_agent": "producer"})))
 	requestWeb(t, h, 403, "POST", catalogPath, strings.Replace(editBody, "edit", "claim_job_step", 1), jsonType, grant("panel", catalogPath, "claim_job_step"))
@@ -245,7 +252,7 @@ func TestInfraWebAccess(t *testing.T) {
 	}
 	const id = `,"workflow_id":"16a11183-8659-4162-a418-84d90f3c6c44"`
 	const revision = `,"expected_revision":1`
-	for _, target := range []string{"", id, revision, `,"workflow_id":null,"expected_revision":null`} {
+	for _, target := range []string{"", id, revision, id + `,"expected_revision":0`, id + `,"expected_revision":-1`, `,"workflow_id":null,"expected_revision":null`} {
 		save("app", target, 403)
 	}
 	save("app", id+revision, 200)
@@ -253,7 +260,8 @@ func TestInfraWebAccess(t *testing.T) {
 		t.Fatal("app save must be update only")
 	}
 	save("panel", "", 200)
-	if e.calls != 5 || e.subject != subjects["panel"] {
+	save("panel", id+revision, 200)
+	if e.calls != 6 || e.subject != subjects["panel"] {
 		t.Fatal("Infra Web retains its original save semantics")
 	}
 	requestWeb(t, h, 401, "POST", session, `{"token":"`+testWorker+`"}`, jsonType, origin)

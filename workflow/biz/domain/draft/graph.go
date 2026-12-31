@@ -12,6 +12,7 @@ var namePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$`)
 
 type Capability struct {
 	InteractiveImage bool              `json:"interactive_image,omitempty"`
+	AutomaticImage   bool              `json:"automatic_image,omitempty"`
 	ImageInputs      *ImageConstraints `json:"image_inputs,omitempty"`
 	VideoDefinition  string            `json:"video_definition_id,omitempty"`
 	Key              string            `json:"key"`

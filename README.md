@@ -36,15 +36,15 @@
 
 浏览器访问 [工作流编辑页](http://127.0.0.1:18093/)，使用工作流访问令牌登录。新建声明后可编辑节点输入，在字段删除前查看受影响的草稿并跳到对应工作流。页面和 MCP 使用相同的声明、草稿和删除规则。
 
-[平台注册脚本](deploy/scripts/0002_platform/0001_register.py)将声明和已构建的 JS 交给 `infra service apply`，默认离线预览。下面使用同级 Infra 仓库构建 CLI，示例的回环地址适用于本地测试进程。在 Docker 中部署 Infra 时使用[专用网桥和发布目录](deploy/0001_platform/0003_local.md)。
+Workflow 以 [ServiceSpec v2](deploy/0001_platform/0001_service.yaml) 发布一份声明和一份面板。下面的命令只做离线打包。在线预览、提交、授权和撤回见[本机发布](deploy/0001_platform/0003_local.md)。容器中的 Infra 请使用文档中的网桥地址。
 
 ```sh
-export INFRA_CLI="$(mktemp -d)/infra"
-(cd ../media_infra && go build -o "$INFRA_CLI" ./control_plane/cmd/infra)
-python3 -IB deploy/scripts/0002_platform/0001_register.py --platform-url http://127.0.0.1:18000 --service-origin http://127.0.0.1:18093 --plugin --version 1.0.0
+npm --prefix ui_workflow run build:plugin
+python3 -IB deploy/scripts/0002_platform/0001_register.py prepare \
+  --service-origin http://127.0.0.1:18093 --version 1.0.0 --release-dir ui_workflow/dist/release-1.0.0
 ```
 
-[接入步骤与权限边界](docs/spec/0002_workflow/0001_catalog.md#平台接入)说明插件安装、服务登记与应用启用。去掉 `--plugin --version 1.0.0` 会保留 `ui_panel`，实际登记时平台须已有唯一且启用的面板。内部服务使用 Infra 的定向凭据。未启用内部模式的独立部署仍可选用单实例 OAuth。
+[平台接入](docs/spec/0002_workflow/0001_catalog.md#平台接入)说明服务、工作区和应用如何分别授权。独立站可单独部署。[自动生图 Worker](worker/tools/catalog/image_use.md)仅消费明确选择自动执行的任务，手动选图仍由桌面端交付。
 
 ## 先看一条链路
 

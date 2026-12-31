@@ -1,13 +1,13 @@
 ---
 name: publication
 description: 把声明和节点绑定编译为固定的执行计划
-participants: [Agent, workflow, Conductor]
+participants: [获准用户, media_app, workflow, Conductor]
 domains: [resource_definition, capability, workflow_definition]
 ---
 
 # 编译并发布
 
-Agent 或用户提交一张图，得到可提交 Job 的确定版本或逐项诊断。只校验时到编译为止。
+获准的用户或受托的应用后端提交一张图，得到可提交 Job 的确定版本或逐项诊断。[平台接入](../0006-platform_access/platform_access.md)下 Agent 建稿不包含发布权。只校验时到编译为止。
 
 | 触发 | 前置条件 | 成功结果 | 失败结果 |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Agent 或用户提交一张图，得到可提交 Job 的确定版本或逐项诊
 
 ```mermaid
 sequenceDiagram
-  participant A as Agent
+  participant A as 获准用户或应用后端
   participant W as 发布用例
   participant D as 声明与能力
   participant F as 流程定义
@@ -49,7 +49,7 @@ sequenceDiagram
 
 | 参数或事务 | 产生者和含义 | 边界 |
 |---|---|---|
-| workflow_id、revision、key | 编辑器或 Agent 提供预期修订和请求标识 | 同主体、工作区、草稿和键，同摘要重取，异摘要冲突 |
+| workflow_id、revision、key | 编辑器或受托后端提供预期修订和请求标识 | 按所有者、发布命令和键去重，摘要含目标与修订，同摘要重取，异摘要冲突 |
 | T1 | WorkflowDefinition 固定发布版本和投递意图 | 不含引擎操作，重复校验摘要和授权版本 |
 | T2 | 调和器核验目标名、版本与摘要 | 仅条件更新当前版本，完成后该版本可用 |
 

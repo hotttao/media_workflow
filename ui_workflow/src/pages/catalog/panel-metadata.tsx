@@ -125,6 +125,9 @@ export function Metadata({
                 <p>
                   {row.mime_type} · {row.width} × {row.height}
                 </p>
+                {row.evidence_kind === "worker_generated" && (
+                  <strong>{tr("runtime.workerGenerated")}</strong>
+                )}
                 {row.evidence_kind === "user_selection" && (
                   <strong>{tr("runtime.userSelection")}</strong>
                 )}

@@ -17,8 +17,8 @@ func (r *Repository) tx(ctx context.Context) *gorm.DB {
 }
 
 func (r *Repository) AddCapability(ctx context.Context, owner string, c domain.Capability) error {
-	result := r.tx(ctx).Exec(`INSERT INTO catalog_capabilities(owner,key,definition_id,binding,ports,video_definition_id,interactive_image)
-        VALUES (?,?,?,?,?,NULLIF(?,'')::uuid,?) ON CONFLICT DO NOTHING`, owner, c.Key, c.DefinitionID, c.Binding, pq.Array(c.Ports), c.VideoDefinition, c.InteractiveImage)
+	result := r.tx(ctx).Exec(`INSERT INTO catalog_capabilities(owner,key,definition_id,binding,ports,video_definition_id,interactive_image,automatic_image)
+        VALUES (?,?,?,?,?,NULLIF(?,'')::uuid,?,?) ON CONFLICT DO NOTHING`, owner, c.Key, c.DefinitionID, c.Binding, pq.Array(c.Ports), c.VideoDefinition, c.InteractiveImage, c.AutomaticImage)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -52,11 +52,11 @@ func (r *Repository) RetireCapability(ctx context.Context, owner, key string) er
 
 type scanner interface{ Scan(...any) error }
 
-const selectCapability = `SELECT key,binding,definition_id,ports,COALESCE(video_definition_id::text,''),interactive_image FROM catalog_capabilities WHERE retired_at IS NULL AND owner=?`
+const selectCapability = `SELECT key,binding,definition_id,ports,COALESCE(video_definition_id::text,''),interactive_image,automatic_image FROM catalog_capabilities WHERE retired_at IS NULL AND owner=?`
 
 func scanCapability(row scanner) (domain.Capability, error) {
 	c := domain.Capability{Output: "image"}
-	err := row.Scan(&c.Key, &c.Binding, &c.DefinitionID, (*pq.StringArray)(&c.Ports), &c.VideoDefinition, &c.InteractiveImage)
+	err := row.Scan(&c.Key, &c.Binding, &c.DefinitionID, (*pq.StringArray)(&c.Ports), &c.VideoDefinition, &c.InteractiveImage, &c.AutomaticImage)
 	if c.VideoDefinition != "" {
 		c.Output = "video"
 	}

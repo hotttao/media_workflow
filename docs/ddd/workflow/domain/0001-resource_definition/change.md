@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-31　[Workflow 接入 ServiceSpec v2](../../workflow/0006-platform_access/platform_access.md)
+
+私有声明按用户归属，避免 App 首次登记后 Agent 在另一个工作区看不到声明。
+
 ## 2026-12-26　资产与通用资源的边界复核
 
 当前 Protobuf 声明按 ID 和字段号寻址，取消单独的类型发版与选版。删除字段以前须证明没有有效工作流引用。

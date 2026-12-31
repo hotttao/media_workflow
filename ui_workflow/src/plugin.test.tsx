@@ -398,3 +398,186 @@ test("only explicit actions can reach the App and late replies fail after dispos
   await expect(pending).rejects.toThrow();
   expect(host.invoke.mock.calls[0][2].aborted).toBe(true);
 });
+
+function mountWorkspace(writes: string[], rows: Record<string, unknown> = {}) {
+  const calls: { name: string; input: unknown; request_key?: string }[] = [];
+  vi.stubGlobal("fetch", async (url: string, request: RequestInit) => {
+    if (url === "/_saas/media-workflow/session")
+      return Response.json({
+        owner: "viewer",
+        read_only: false,
+        write_operations: writes,
+      });
+    const query = JSON.parse(String(request.body));
+    calls.push(query);
+    const data: Record<string, unknown> = {
+      list_workflow_drafts: { items: [draft] },
+      get_workflow_draft: draft,
+      ...rows,
+    };
+    return Object.hasOwn(data, query.name)
+      ? Response.json({ data: data[query.name] })
+      : Response.json({ code: "forbidden" }, { status: 403 });
+  });
+  const { container } = render(
+    <WorkflowPanel workspaceId="workspace" instanceId="one" />,
+  );
+  const root = required(container.firstElementChild?.shadowRoot);
+  const button = (key: string) =>
+    [...root.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === i18n.t(key),
+    );
+  return { root, button, calls };
+}
+
+test.each([
+  ["save_workflow_draft", true, false, false],
+  ["publish_workflow", false, true, false],
+  ["delete_workflow_draft", false, false, true],
+])("a panel with only %s keeps its draft list when definitions are denied", async (write, save, publish, remove) => {
+  const { root, button, calls } = mountWorkspace([write]);
+  await waitFor(() => expect(root.textContent).toContain(draft.name));
+  expect(root.querySelector("[role=alert]")).toBeNull();
+  expect(!!button("catalog.newDraft")).toBe(save);
+  fireEvent.click(required(root.querySelector(".media-resource-row")));
+  await waitFor(() =>
+    expect(root.querySelector(".wf-title h1")?.textContent).toBe(draft.name),
+  );
+  expect(!!button("catalog.saveDraft")).toBe(save);
+  expect(!!button("catalog.publish")).toBe(publish);
+  expect(!!button("catalog.deleteDraft")).toBe(remove);
+  expect(
+    root.querySelector<HTMLInputElement>(".wf-tools input")?.disabled,
+  ).toBe(!save);
+  if (save) {
+    fireEvent.click(required(button("catalog.saveDraft")));
+    await waitFor(() =>
+      expect(calls.find((c) => c.name === write)).toEqual({
+        name: write,
+        input: {
+          workflow_id: id,
+          expected_revision: 1,
+          name: draft.name,
+          nodes: draft.nodes,
+        },
+        request_key: expect.any(String),
+      }),
+    );
+    await waitFor(() =>
+      expect(button("catalog.saveDraft")?.disabled).toBe(false),
+    );
+    expect(root.querySelector("[role=alert]")).toBeTruthy();
+  }
+});
+
+test("Infra starts a draft with save and no target even when optional lookups are denied", async () => {
+  const { root, button, calls } = mountWorkspace(["save_workflow_draft"]);
+  await waitFor(() => expect(button("catalog.newDraft")?.disabled).toBe(false));
+  fireEvent.click(required(button("catalog.newDraft")));
+  fireEvent.change(required(root.querySelector(".wf-tools input")), {
+    target: { value: "New" },
+  });
+  fireEvent.click(required(button("catalog.saveDraft")));
+  await waitFor(() =>
+    expect(calls.filter((c) => c.request_key)).toEqual([
+      {
+        name: "save_workflow_draft",
+        input: { name: "New", nodes: [] },
+        request_key: expect.any(String),
+      },
+    ]),
+  );
+});
+
+test("an unrelated writing grant does not enable schema registration, recipe edits or retries", async () => {
+  const { root, button } = mountWorkspace(["save_workflow_draft"], {
+    list_workflow_recipes: {
+      items: [
+        {
+          recipe_id: id,
+          version_id: other,
+          name: "Shared recipe",
+          status: "published",
+        },
+      ],
+    },
+    list_jobs: {
+      items: [
+        {
+          job_id: id,
+          version_id: other,
+          name: "Failed job",
+          status: "failed",
+          steps: [],
+          inputs: {},
+          outputs: {},
+        },
+      ],
+    },
+  });
+  await waitFor(() => expect(root.textContent).toContain(draft.name));
+  const openTab = (key: string) =>
+    fireEvent.click(
+      required(
+        [...root.querySelectorAll("nav button")].find((el) =>
+          el.textContent?.includes(i18n.t(key)),
+        ),
+      ),
+    );
+  openTab("catalog.definitions");
+  expect(button("catalog.newDefinition")).toBeUndefined();
+  expect(root.querySelector("[role=alert]")?.textContent).toContain(
+    i18n.t("catalog.permissionDenied"),
+  );
+  openTab("catalog.library");
+  await waitFor(() => expect(root.textContent).toContain("Shared recipe"));
+  expect(button("catalog.copyRecipe")).toBeUndefined();
+  expect(button("catalog.withdrawRecipe")).toBeUndefined();
+  openTab("catalog.runtime");
+  await waitFor(() => expect(root.textContent).toContain("Failed job"));
+  expect(button("runtime.retry")).toBeUndefined();
+});
+
+test("automatic image signatures appear in the library and stay out of the canvas", async () => {
+  const base = { binding: "pull:device", output: "image", ports: ["images"] };
+  const { root, button, calls } = mountWorkspace(["save_workflow_draft"], {
+    list_workflow_capabilities: {
+      items: [
+        { ...base, key: "example.auto", automatic_image: true },
+        { ...base, key: "example.manual", interactive_image: true },
+        { ...base, key: "example.transform", ports: ["image"] },
+      ],
+    },
+  });
+  await waitFor(() => expect(root.textContent).toContain(draft.name));
+  fireEvent.click(required(root.querySelector(".media-resource-row")));
+  await waitFor(() =>
+    expect(
+      root.querySelector('option[value="example.transform"]'),
+    ).toBeTruthy(),
+  );
+  expect(root.querySelector('option[value="example.auto"]')).toBeNull();
+  expect(root.querySelector('option[value="example.manual"]')).toBeNull();
+  fireEvent.click(required(button("catalog.library")));
+  await waitFor(() =>
+    expect(root.textContent).toContain(i18n.t("catalog.automaticImage")),
+  );
+  expect(root.textContent).toContain(i18n.t("catalog.interactiveImage"));
+  expect(calls.some((c) => c.request_key)).toBe(false);
+});
+
+test("automatic delivery is identified separately from user selection", async () => {
+  const host = makeHost("resource.get");
+  host.invoke.mockResolvedValue({
+    resource_id: id,
+    name: "Result",
+    mime_type: "image/png",
+    job_id: other,
+    evidence_kind: "worker_generated",
+  });
+  const { root } = mount(host, { kind: "resource", resource_id: id });
+  await waitFor(() =>
+    expect(root.textContent).toContain(i18n.t("runtime.workerGenerated")),
+  );
+  expect(root.textContent).not.toContain(i18n.t("runtime.userSelection"));
+});

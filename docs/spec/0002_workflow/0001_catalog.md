@@ -107,10 +107,12 @@
 
 ## 平台接入
 
-1. Workflow 提供方维护 [ServiceSpec](../../../deploy/0001_platform/0001_service.yaml)。[发布工具](../../../deploy/scripts/0002_platform/0001_register.py)用明确的服务与平台 origin 调用 `infra service apply`。默认仅预览。`--apply` 提交，注册令牌需覆盖服务 ID 和所有来源。
-2. 首次发布先运行 `npm --prefix ui_workflow run build:plugin`。使用 `--plugin --version 新版本号` 将 JS 与声明放入同一目录。CLI 使用 `PLUGIN_ADMIN_TOKEN` 预检、安装或复用 `media-workflow-web`，核对元数据后才用 `REGISTRATION_TOKEN` 提交携带插件摘要的完整声明。[面板归属](../../../deploy/0001_platform/0002_plugin.json)和运行时注册均须匹配 `ui_panel: media-workflow`。若已安装但登记失败，用同一份制品加 `--spec-only` 补交。省略插件参数时仍检查唯一启用的面板，不校验指定版本。
-3. 平台应用或工作区按 ID `media-workflow` 和完全一致的 `/mcp` 地址启用。Agent 走网关。面板先读取 `GET /_saas/media-workflow/session`，再经 `POST /_saas/media-workflow/catalog` 访问服务。服务按凭据判定权限。工作区头仅作上下文。
-4. [Linux 本机发布](../../../deploy/0001_platform/0003_local.md)保留面板声明，网桥允许会话读取与业务操作，禁止经桥接登录和退出。公网部署另需 HTTPS 入口，反向代理应正确设置上游 Host，避免公开本机登录和静态站。
+[接入与运行授权](../../ddd/workflow/workflow/0006-platform_access/platform_access.md)使用单份 ServiceSpec v2 发布包。详细命令见[本机发布](../../../deploy/0001_platform/0003_local.md)。
+
+1. 管理员登记服务 ID 和实际提供者，向发布方交付专用凭证。提供者维护[完整操作模板](../../../deploy/0001_platform/0001_service.yaml)，构建面板，在 `prepare` 时按目标环境裁减操作，固定声明与脚本。插件 `media-workflow-web` 独占 `ui_panel: media-workflow`。
+2. [发布工具](../../../deploy/scripts/0002_platform/0001_register.py)通过通用 CLI 在线预览并提交。管理员核实缺口、调用者、插件和私网目标。状态以当前版摘要为准。候选可撤回，同一版本的权限可独立管理。
+3. 工作区或 AppSpec 按完整目录 ID 和地址绑定。Agent 经网关调用 MCP，面板先经 `GET /_saas/media-workflow/session` 获取权限提示，再经 `POST /_saas/media-workflow/catalog` 单独授权。App 后端经 Infra 发起同一路径的命令，签名来源为 `app`，使用自己的产品权限和托管用户。
+4. 工作区绑定、插件启停和操作授权分别验证。设备只持队列凭据，独立站使用自身登录会话。管理页或 App 发布不自动开启实际生成。
 
 ## 任务、授权与验收
 

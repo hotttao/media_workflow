@@ -5,6 +5,7 @@ import {
   draftNodeId,
   firstNodeIssue,
 } from "@/domains/workflows/lib/draft-canvas";
+import { canWrite } from "@/foundation/lib/catalog-api";
 import {
   type Capability,
   type Draft,
@@ -57,7 +58,7 @@ export function DraftEditor({
   const [failure, setError] = useState<unknown>();
   const error = failure ? reduceError(failure, tr) : "";
   const denied =
-    session.read_only ||
+    (host ? session.read_only : !canWrite(session, "save_workflow_draft")) ||
     (!!host &&
       id !== "new" &&
       draft.actions !== undefined &&
@@ -76,6 +77,7 @@ export function DraftEditor({
               (c) =>
                 c.binding !== "local" &&
                 !c.interactive_image &&
+                !c.automatic_image &&
                 c.output !== "video",
             ),
           );
@@ -306,18 +308,20 @@ export function DraftEditor({
         <div className="wf-row">
           {host && denied && <small>{tr("catalog.readOnly")}</small>}
           {!host && <Publish draft={draft} dirty={dirty} />}
-          {!host && !read && draft.revision > 0 && (
-            <button
-              className="risk"
-              type="button"
-              title={tr("catalog.deleteDraft")}
-              disabled={busy}
-              onClick={remove}
-            >
-              <Trash2 />
-              {tr("catalog.deleteDraft")}
-            </button>
-          )}
+          {!host &&
+            canWrite(session, "delete_workflow_draft") &&
+            draft.revision > 0 && (
+              <button
+                className="risk"
+                type="button"
+                title={tr("catalog.deleteDraft")}
+                disabled={busy}
+                onClick={remove}
+              >
+                <Trash2 />
+                {tr("catalog.deleteDraft")}
+              </button>
+            )}
           {!read && (
             <button
               className="primary"
@@ -511,6 +515,7 @@ export function DraftEditor({
                   )}
                 </div>
                 <NodeSettings
+                  readOnly={read}
                   capabilities={capabilities}
                   node={node}
                   nodes={draft.nodes}

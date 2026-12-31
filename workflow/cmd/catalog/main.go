@@ -78,7 +78,7 @@ func run(addr, dir, web string, migrate bool) error {
 	defer pool.Close()
 	pool.SetMaxOpenConns(12)
 	pool.SetConnMaxLifetime(30 * time.Minute)
-	if err := db.Exec("SELECT video_definition_id,interactive_image FROM catalog_video_parts,catalog_receipts,catalog_definitions,catalog_workflows,catalog_field_refs,catalog_releases,catalog_recipes,catalog_capabilities,catalog_jobs,catalog_resources LIMIT 0").Error; err != nil {
+	if err := db.Exec("SELECT video_definition_id,interactive_image,automatic_image FROM catalog_video_parts,catalog_receipts,catalog_definitions,catalog_workflows,catalog_field_refs,catalog_releases,catalog_recipes,catalog_capabilities,catalog_jobs,catalog_resources LIMIT 0").Error; err != nil {
 		return errors.New("catalog schema is unavailable, check dedicated database and -migrate")
 	}
 	executor := catalogrun.Runner{Tx: dal.NewTxRunner(db), Receipts: receipts.New(db)}

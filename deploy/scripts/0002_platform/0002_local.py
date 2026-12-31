@@ -111,22 +111,21 @@ class Local(http.server.BaseHTTPRequestHandler):
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cli.add_argument("action", choices=("serve", "preview", "publish"))
-    cli.add_argument("--gateway", required=True, type=bridge, help="Infra Docker gateway with prefix length")
-    register.release_options(cli)
-    args, extra = cli.parse_known_args(argv)
-    if extra:
-        cli.error("Unexpected arguments. Supply credentials through environment variables only.")
-    authority = f"{args.gateway.ip}:{PORT}"
+    actions = cli.add_subparsers(dest="action", required=True)
+    serve = actions.add_parser("serve", allow_abbrev=False, help="Relay requests from the private Docker bridge")
+    stage = register.release_options(actions, local=True)
+    for parser in (serve, stage):
+        parser.add_argument("--gateway", required=True, type=bridge, help="Infra Docker gateway with prefix length")
+    args = register.parse(cli, argv)
     if args.action == "serve":
-        if args.plugin or args.version is not None or args.spec_only or args.release_dir:
-            cli.error("Release options only apply to preview and publish")
         with http.server.ThreadingHTTPServer((str(args.gateway.ip), PORT), Local) as server:
             server.network = args.gateway.network
-            server.authority = authority
+            server.authority = f"{args.gateway.ip}:{PORT}"
             server.serve_forever()
         return
-    return register.release("http://127.0.0.1:18000", "http://" + authority, args, args.action == "publish")
+    if args.action == "prepare":
+        return register.prepare(args, f"http://{args.gateway.ip}:{PORT}")
+    return register.publish(args, "http://127.0.0.1:18000")
 
 
 if __name__ == "__main__":

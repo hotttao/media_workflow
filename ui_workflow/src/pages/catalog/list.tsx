@@ -6,6 +6,7 @@ import {
   ListState,
   ResourceListLayout,
 } from "@/foundation/components/resource-list-layout";
+import { canWrite } from "@/foundation/lib/catalog-api";
 import { useCatalog, type View } from "./model";
 
 const PAGE_SIZE = 20;
@@ -28,6 +29,11 @@ export function WorkflowList({
   const { tr, definitions, drafts, session, open, busy, host } = useCatalog();
   const [requested, setPage] = useState(1);
   const schema = kind === "definition";
+  const canCreate = schema
+    ? canWrite(session, "create_definition", "register_definition")
+    : host
+      ? host.actions.includes("draft.create")
+      : canWrite(session, "save_workflow_draft");
   const Icon = schema ? Box : GitBranch;
   const rows = schema
     ? definitions.map((d) => ({
@@ -66,7 +72,7 @@ export function WorkflowList({
       filterLabel=""
       filters={null}
       actions={
-        !session.read_only && (
+        canCreate && (
           <Button
             type="button"
             disabled={busy || loading}

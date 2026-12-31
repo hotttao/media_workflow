@@ -1,5 +1,13 @@
 # 变更记录
 
+## 2026-12-31　[自动生图交付](../../../../../../media_infra/docs/spec/0025_chatgpt-image-use.md)
+
+自动任务按相同操作恢复，用独立证据类型确认交付。
+
+## 2026-12-31　[Workflow 接入 ServiceSpec v2](../0006-platform_access/platform_access.md)
+
+用户和应用提交的作业使用相同归属规则，分离 Agent 读状态、受理命令与 Worker 执行权限。
+
 ## 2026-12-26　[Agent 画布与插件式 Worker 评审](../../../../spec/0001_resource-workflow.md)
 
 增加托管 Web API 转发与本地拉取分支，统一租约、调用身份和回执。只有选定并登记的产物才能放行下游。

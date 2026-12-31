@@ -223,6 +223,28 @@ print(json.dumps(b.dispatch(a,request)))
         self.assertFalse((self.root / self.key / "output.png").exists())
         self.assertEqual(self.sent, 1)
 
+    @patch.dict(os.environ, {"MEDIA_IMAGE_USE_BROWSER_ID": "12345678-1234-1234-1234-123456789abc",
+                             "MEDIA_IMAGE_USE_ACCOUNT_SHA256": "a" * 64})
+    def test_switched_account_never_receives_prompt_or_references(self):
+        module = self.fake_module()
+        module._site_call = lambda *a, **kw: {"id": "different"}
+        module.WEB_SEND_CLICK_SEL = "send"
+        with patch.object(bridge, "load_upstream", return_value=module):
+            self.call("submit", self.request)
+            self.assertEqual(self.call("observe")["state"], "needs_human")
+            self.assertEqual(self.sent, 0)
+            for verb, argument in [("upload", "input"), ("fill", "editor"), ("click", "send")]:
+                with self.assertRaises(bridge.ConversationChanged):
+                    module._ab("chrome-use", verb, argument, session=module.CHATGPT_WEB_SESSION)
+
+    @patch.dict(os.environ, {"MEDIA_IMAGE_USE_BROWSER_ID": "12345678-1234-1234-1234-123456789abc"})
+    def test_unconnected_target_does_not_select_default(self):
+        module = self.fake_module()
+        other = {"data": {"browsers": [{"id": "different", "connected": True}]}}
+        with patch("subprocess.run", return_value=types.SimpleNamespace(stdout=json.dumps(other))):
+            with self.assertRaises(ValueError):
+                bridge.bind_browser(module)
+
     def test_artifact_cannot_be_a_symlink(self):
         with patch.object(bridge, "load_upstream", return_value=self.fake_module()): self.call("submit", self.request)
         output = self.root / self.key / "output.png"

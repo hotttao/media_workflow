@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-31　[Workflow 接入 ServiceSpec v2](../0006-platform_access/platform_access.md)
+
+区分业务流程发布与平台服务发布。托管 Agent 获准新建不会取得发布权。
+
 ## 2026-12-26　[Agent 画布与插件式 Worker 评审](../../../../spec/0001_resource-workflow.md)
 
 发布复核并固定每个节点的执行绑定。排除布局和在线状态，使离线编辑与后续发布互相独立。

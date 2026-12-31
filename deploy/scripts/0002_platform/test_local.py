@@ -4,7 +4,6 @@ import io
 import json
 from types import SimpleNamespace
 from pathlib import Path
-import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -22,23 +21,18 @@ class LocalTests(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 local.bridge(raw)
 
-    def test_independent_spec_and_preview(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(local.register.subprocess, "run") as cli:
-            cli.return_value.returncode = 0
-            root = Path(tmp) / "release"
-            options = ["--gateway", "172.20.0.1/16"]
-            self.assertEqual(local.main(["preview", *options, "--release-dir", str(root)]), 0)
-            self.assertIn("--dry-run", cli.call_args.args[0])
-            self.assertEqual(cli.call_args.kwargs["env"]["PLATFORM_URL"], "http://127.0.0.1:18000")
-            self.assertEqual(local.main(["publish", *options, "--spec-only"]), 0)
-            self.assertNotIn("--dry-run", cli.call_args.args[0])
-            self.assertIn("--spec-only", cli.call_args.args[0])
-            yaml = (root / "service.yaml").read_text()
-        self.assertIn("id: media-workflow\n", yaml)
-        self.assertIn("url: " + ORIGIN + "/mcp", yaml)
-        self.assertIn("saas_url: " + ORIGIN + "/api", yaml)
-        self.assertIn("ui_panel: media-workflow", yaml)
-        self.assertNotIn("media-app", yaml)
+    def test_local_target_is_pinned(self):
+        with patch.object(local.register, "prepare") as stage:
+            local.main(["prepare", "--gateway", "172.20.0.1/16", "--release-dir", "release", "--version", "1"])
+            self.assertEqual(stage.call_args.args[1], ORIGIN)
+        with patch.object(local.register, "publish") as publish:
+            for args in (["preview", "--release-dir", "release"], ["status"],
+                         ["submit", "--release-dir", "release", "--base-version", "0", "--request-id", "build"],
+                         ["withdraw", "--version", "1", "--digest", "a" * 64]):
+                local.main(args)
+                parsed, platform = publish.call_args.args
+                self.assertEqual(parsed.action, args[0])
+                self.assertEqual(platform, "http://127.0.0.1:18000")
 
     def test_consent_is_local_and_endpoints_are_pinned(self):
         doc = dict(issuer=local.LOCAL, authorization_endpoint=local.LOCAL + "/oauth/authorize",

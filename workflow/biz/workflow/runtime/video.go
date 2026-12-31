@@ -55,12 +55,13 @@ func (s Service) Pause(ctx context.Context, o string, p Pause) (d.Job, error) {
 		return d.Job{}, err
 	}
 	n, step := e.Current()
-	if !e.Job.Direct || (n.VideoDefinition == "" && !n.InteractiveImage) {
+	image := n.InteractiveImage || n.AutomaticImage
+	if !e.Job.Direct || (n.VideoDefinition == "" && !image) {
 		return d.Job{}, d.Invalid
 	}
 	// A reissued lease cannot prove that the previous holder never
-	// handed the request to the user. Keep this pause non-resumable.
-	if n.InteractiveImage && step.Reconcile && (p.Reason == "login_required" || p.Reason == "browser_unavailable") {
+	// submitted the request. Keep this pause non-resumable.
+	if image && step.Reconcile && (p.Reason == "login_required" || p.Reason == "browser_unavailable") {
 		p.Reason = "result_unknown"
 	}
 	e.Job.Error = p.Reason

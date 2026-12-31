@@ -2,7 +2,7 @@
 name: capability
 description: 声明可执行的动作及其与资源的双向映射
 dependencies: [resource_definition]
-related_workflow: [registration, authoring, publication, execution]
+related_workflow: [platform_access, registration, authoring, publication, execution]
 ---
 
 # 能力、生成方式与执行资格
@@ -20,7 +20,7 @@ related_workflow: [registration, authoring, publication, execution]
 | 发布能力 | 冻结契约和执行要求 | 待 IDL 定义 |
 | 声明生成方式 | 校验输入和输出投影 | 待 IDL 定义 |
 | 发现 Worker 节点 | 按类型和权限投影已发布的生成方式、可用绑定与就绪情况 | 待 IDL 定义 |
-| 授权及撤销绑定 | 限定可领取的版本、空间和执行者 | 待 IDL 定义 |
+| 授权及撤销绑定 | 限定可领取的版本、所有者和执行者 | 待 IDL 定义 |
 
 ## 聚合与不变量
 
@@ -28,11 +28,11 @@ related_workflow: [registration, authoring, publication, execution]
 |---|---|---|---|
 | Capability | 版本化签名 | 一个能力版本 | 请求、响应与副作用约定不可变 |
 | Recipe | 输入输出端口、表达式 | 一份生成方式版本 | 明确指向一个能力版本，每个必需目标恰好赋值一次 |
-| WorkerBinding | 节点、主体、交付方式与目标 | 一个工作区执行授权 | 身份、节点版本和目标不可替换，心跳不能扩大权限 |
+| WorkerBinding | 节点、主体、交付方式与目标 | 一个所有者授予的一项执行资格 | 身份、节点版本和目标不可替换，心跳不能扩大权限 |
 
 ### 带提示词的图片生成签名
 
-由 Capability 冻结提示词约束、参考图顺序与数量范围、输出声明和执行方式。首个交互式实例要求非空提示词、有序零到四张图、单图输出。请求中可以没有资源输入，仍须明确输出的声明 ID。Recipe 映射参数与每个有序输入，禁止从第一张图猜测输出类型。空输入不能被旧画布解释为隐含根图。
+由 Capability 冻结提示词约束、参考图顺序与数量范围、输出声明和执行方式。本人选图和自动交付均要求非空提示词、有序零到四张图、单图输出。`interactive_image` 与 `automatic_image` 互斥，设备队列和能力分别登记。两者均只接受单步调用。请求中可以没有资源输入，仍须明确输出的声明 ID。Recipe 映射参数与每个有序输入，禁止从第一张图猜测输出类型。空输入不能被旧画布解释为隐含根图。
 
 WorkerBinding 仅授权该签名、主体与目标。交互式和无人值守的使用范围独立，不能因设备在线就扩大授权。发现结果应提供输入范围、输出声明及需要本人参与的事实。原图像变换与视频的约束分别按各自签名校验。详见[单步执行](../../workflow/0002-execution/execution.md#desktop-image)。
 
@@ -83,7 +83,7 @@ WorkerBinding 仅授权该签名、主体与目标。交互式和无人值守的
 |---|---|---|
 | binding_id | uuid | 授权记录 |
 | principal_id | uuid | 执行主体 |
-| workspace_id | uuid | 可领取空间 |
+| owner | text | 能力归属的用户标识，和执行端身份独立 |
 | node_ref | record | 获准的 Recipe ID 和版本，由此确定能力签名 |
 | mode | text | web_api 或 local_pull |
 | target_ref | record | 受控服务连接版本或本地执行池的引用，不含凭据 |
@@ -92,7 +92,7 @@ WorkerBinding 仅授权该签名、主体与目标。交互式和无人值守的
 
 #### 约束与索引
 
-相同执行主体、空间、节点版本、方式和目标至多一个有效授权。改目标须申请新绑定。凭据轮换不能改变连接的目标与所属方。
+[平台接入](../../workflow/0006-platform_access/platform_access.md)时，能力和生成方式的私有命名空间都取已验证的所有者。相同执行主体、所有者、节点版本、方式和目标至多一个有效授权。工作区选择服务只影响入口，不能代替绑定或授予设备接单权。改目标须申请新绑定。凭据轮换不能改变连接的目标与所属方。
 
 ## 能力详细说明
 

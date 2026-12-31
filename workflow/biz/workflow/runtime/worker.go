@@ -153,10 +153,14 @@ func (s Service) complete(ctx context.Context, o string, k LeaseKey, data []byte
 		}
 	} else {
 		// Only the frozen signature may establish the kind of evidence.
-		// A device must acknowledge manual selection; it cannot claim authorship.
 		result := d.Resource{Definition: n.Definition, Name: n.Key, Job: e.Job.ID, Node: n.Key, Port: "image"}
-		if n.InteractiveImage {
+		switch {
+		case n.InteractiveImage && n.AutomaticImage:
+			return d.Job{}, d.Invalid
+		case n.InteractiveImage:
 			result.EvidenceKind = d.UserSelection
+		case n.AutomaticImage:
+			result.EvidenceKind = d.WorkerGenerated
 		}
 		if evidence != result.EvidenceKind {
 			return d.Job{}, d.Invalid

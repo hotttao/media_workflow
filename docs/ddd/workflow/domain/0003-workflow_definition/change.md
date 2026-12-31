@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-31　[Workflow 接入 ServiceSpec v2](../../workflow/0006-platform_access/platform_access.md)
+
+把新建与更新建模为两项命令。统一用户归属和操作回执，避免前端与 Agent 按工作区重复建稿。
+
 ## 2026-12-26　[Agent 画布与插件式 Worker 评审](../../../../spec/0001_resource-workflow.md)
 
 引入单图编辑回执和独立的布局修订。人和 Agent 共享草稿并按修订写入，拖动位置不会使计划失效。

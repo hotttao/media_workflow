@@ -1,11 +1,12 @@
 import { Archive, Send } from "lucide-react";
 import { useEffect, useState } from "react";
+import { canWrite } from "@/foundation/lib/catalog-api";
 import { RegisterRecipe } from "./library";
 import { type Draft, type Release, reduceError, useCatalog } from "./model";
 
 export function Publish({ draft, dirty }: { draft: Draft; dirty: boolean }) {
   const { api, run, tr, session, busy, notify, open } = useCatalog();
-  if (!draft.revision || session.read_only) return null;
+  if (!draft.revision || !canWrite(session, "publish_workflow")) return null;
   function publish() {
     void run(async () => {
       const released = await api.call<Release>(
@@ -152,7 +153,7 @@ export function ReleaseHistory({ id }: { id: string }) {
                   {tr("catalog.editWorkflow")}
                 </button>
               )}
-              {active && !session.read_only && (
+              {active && canWrite(session, "retire_workflow") && (
                 <button
                   type="button"
                   className="risk"
@@ -164,7 +165,9 @@ export function ReleaseHistory({ id }: { id: string }) {
                 </button>
               )}
             </div>
-            {active && !session.read_only && <RegisterRecipe release={row} />}
+            {active && canWrite(session, "register_workflow_recipe") && (
+              <RegisterRecipe release={row} />
+            )}
             {expanded && (
               <div className="wf-hit">
                 <small>SHA-256 · {row.digest}</small>

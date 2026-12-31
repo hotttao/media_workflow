@@ -69,7 +69,43 @@ def load_upstream(path):
     sys.modules[loader.name] = module
     loader.exec_module(module)
     adapt_web_dom(module)
+    bind_browser(module)
     return module
+
+
+def bind_browser(module):
+    """Use a dedicated chrome-use relay session pinned to one connected extension."""
+    profile = os.getenv("MEDIA_IMAGE_USE_BROWSER_ID", "")
+    if not profile:
+        if os.getenv("MEDIA_IMAGE_USE_ACCOUNT_SHA256"):
+            raise ValueError("missing browser id")
+        return
+    if not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", profile):
+        raise ValueError("an exact relay profile id is required")
+    browser = module._find_agent_browser()
+    if not browser:
+        raise ValueError("chrome-use required")
+    import subprocess
+    result = subprocess.run([browser, "browsers", "--json"], timeout=10, check=True,
+                            capture_output=True, text=True)
+    browsers = json.loads(result.stdout)["data"]["browsers"]
+    if not any(b.get("id") == profile and b.get("connected") is True for b in browsers):
+        raise ValueError("configured browser disconnected")
+    os.environ["AGENT_BROWSER_PROFILE"] = profile
+    module.CHATGPT_WEB_SESSION = "media-img-" + hashlib.sha256(profile.encode()).hexdigest()[:16]
+
+
+def check_account(module, browser, *, enroll=False):
+    if not os.getenv("MEDIA_IMAGE_USE_BROWSER_ID"):
+        return None
+    me = module._site_call(browser, "chatgpt/me", [], module.CHATGPT_WEB_SESSION, timeout=15)
+    identity = me.get("id") if isinstance(me, dict) else None
+    if not isinstance(identity, str) or not identity.strip():
+        raise ConversationChanged("missing account")
+    digest = hashlib.sha256(identity.encode()).hexdigest()
+    if not enroll and digest != os.getenv("MEDIA_IMAGE_USE_ACCOUNT_SHA256"):
+        raise ConversationChanged("unexpected account")
+    return digest
 
 
 def adapt_web_dom(module):
@@ -168,6 +204,7 @@ def text_digest(text):
 
 
 def assert_binding(module, browser, session, folder):
+    check_account(module, browser)
     binding = read(folder / "binding.json")
     observed = owned_context(module, browser, session)
     if not isinstance(observed, dict) or observed.get("unknown") or observed.get("conversation") != binding.get("conversation") or observed.get("turns") != [binding.get("turn_id")] or len(observed.get("texts", [])) != 1 or text_digest(observed["texts"][0]) != binding.get("user_text_sha256"):
@@ -177,12 +214,26 @@ def assert_binding(module, browser, session, folder):
 
 def install_binding_hook(module, folder):
     submit = module._submit_web_prompt
+    if os.getenv("MEDIA_IMAGE_USE_BROWSER_ID"):
+        execute = module._ab
+
+        # Run in the pinned session only. Recheck after navigation, before
+        # exposing inputs, and at Send. The adapter never receives a bearer.
+        def checked(browser, verb, *args, **kwargs):
+            if kwargs.get("session") != module.CHATGPT_WEB_SESSION or kwargs.get("profile"):
+                raise ConversationChanged("unexpected browser session")
+            sending = verb == "click" and args and args[0] == module.WEB_SEND_CLICK_SEL
+            if verb in ("upload", "fill") or sending:
+                check_account(module, browser)
+            return execute(browser, verb, *args, **kwargs)
+        module._ab = checked
 
     def once(*args, **kwargs):
         if not module._chatgpt_web_lock_held:
             raise ValueError("cross-tool lock required")
         ab, session = args[:2]
         remaining = args[4]
+        check_account(module, ab)
         initial = module._web_composer_state(ab, session, remaining)
         if initial.get("user_turns") != 0:
             raise ConversationChanged("new empty conversation required")
@@ -320,7 +371,12 @@ def preflight(args):
             state = module._ab_eval(browser, probe, session=module.CHATGPT_WEB_SESSION, timeout=min(10.0, remaining()))
         except Exception:
             return {"ready": False}
-        return {"ready": bool(isinstance(state, dict) and state.get("host") == "chatgpt.com" and state.get("composer") and not state.get("draft") and not state.get("busy"))}
+        if not (isinstance(state, dict) and state.get("host") == "chatgpt.com" and state.get("composer")
+                and not state.get("draft") and not state.get("busy")):
+            return {"ready": False}
+        enroll = getattr(args, "enroll", False)
+        account = check_account(module, browser, enroll=enroll)
+        return {"ready": True, "account_sha256": account} if enroll else {"ready": True}
 
 
 def dispatch(args, request):
@@ -376,6 +432,9 @@ def dispatch(args, request):
             if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or not 0 < info.st_size <= 16 << 20:
                 raise ValueError("invalid reference")
         canonical = {"key": key, "prompt": prompt, "images": images, "size": request.get("size") or args.size, "web_model": request.get("web_model") or args.web_model, "project": args.project}
+        if os.getenv("MEDIA_IMAGE_USE_BROWSER_ID"):
+            canonical["browser"] = os.environ["MEDIA_IMAGE_USE_BROWSER_ID"]
+            canonical["account"] = os.environ["MEDIA_IMAGE_USE_ACCOUNT_SHA256"]
         digest = hashlib.sha256(json.dumps(canonical, sort_keys=True).encode()).hexdigest()
         if exists:
             if read(folder / "request.json") != canonical:
@@ -390,11 +449,16 @@ def dispatch(args, request):
             run_generation(args, canonical, folder)
         except (Exception, SystemExit) as error:
             state = "generating" if (folder / "binding.json").exists() and not isinstance(error, ConversationChanged) else "needs_human"
-            write(folder / "status.json", {"state": state, "next_recover": time.time() + 60})
+            write(folder / "status.json", {"state": state, "next_recover": time.time() + 60,
+                                           "error_type": type(error).__name__})
         return {"reference": key}
     if not exists:
         raise ValueError("generation missing")
     safe_dir(folder)
+    saved = read(folder / "request.json")
+    if (saved.get("browser"), saved.get("account")) != (
+            os.getenv("MEDIA_IMAGE_USE_BROWSER_ID"), os.getenv("MEDIA_IMAGE_USE_ACCOUNT_SHA256")):
+        raise ConversationChanged("original browser and account required")
     if (folder / "artifact.json").exists():
         return manifest(folder)
     if args.action == "artifact":

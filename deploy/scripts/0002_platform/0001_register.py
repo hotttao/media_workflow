@@ -1,7 +1,7 @@
-"""Prepare Media Workflow for infra service apply. Only --apply contacts the platform."""
+"""Stage an offline Workflow release, or run one online infra service v2 command."""
 
 import argparse
-from contextlib import nullcontext
+import hashlib
 import ipaddress
 import json
 import os
@@ -9,7 +9,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 from urllib.parse import urlsplit
 
 
@@ -17,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[3]
 SPEC = ROOT / "deploy/0001_platform/0001_service.yaml"
 METADATA = ROOT / "deploy/0001_platform/0002_plugin.json"
 BUNDLE = ROOT / "ui_workflow/dist/catalog-plugin/media-workflow.js"
-PLUGIN_ID = "media-workflow-web"
 MAX_BUNDLE = 20 << 20
 
 
@@ -62,30 +60,49 @@ def unique_object(pairs):
     return dict(pairs)
 
 
-def load_release(service, version):
-    # This is a renderer for the checked-in template only. Fail closed when its
-    # shape changes rather than trying to parse general YAML with the stdlib.
+def select_operations(access, exclude, read_only):
+    # Only render the checked-in block lists. Infra validates the complete YAML
+    # during preview. Filtering a panel write also removes its GET hint.
+    rows = access.split("  - source: ")
+    if len(rows) != 5 or rows[0]:
+        raise ReleaseError("Unexpected access template")
+    excluded = set(exclude)
+    known = set()
+    selected = []
+    for row in rows[1:]:
+        header, _, operations = row.partition("    operations:\n")
+        source = header.partition("\n")[0]
+        if not re.fullmatch(r"(?:      - [a-z][a-z_.0-9]+\n)+", operations):
+            raise ReleaseError("Unexpected operation list")
+        names = [line.removeprefix("      - ") for line in operations.splitlines()]
+        known.update(f"{source}:{name}" for name in names if name != "session.read")
+        if source == "app" and "app" in excluded:
+            known.add("app")
+            continue
+        if read_only and source == "panel" and "session.read" in names:
+            excluded.update(f"panel:{name}" for name in names if name != "session.read")
+        kept = [name for name in names if f"{source}:{name}" not in excluded]
+        if kept:
+            selected.append("  - source: " + header + "    operations:\n")
+            selected.extend(f"      - {name}\n" for name in kept)
+    if not excluded <= known:
+        raise ReleaseError("Expected --exclude SOURCE:OPERATION from the template")
+    return "".join(selected)
+
+
+def prepare(args, service):
+    version = args.version
+    if not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", version) or version == "REPLACE_VERSION":
+        raise ReleaseError("Specify a valid panel plugin version")
     try:
         template = SPEC.read_text(encoding="utf-8")
-        if version:
-            metadata = json.loads(METADATA.read_bytes(), object_pairs_hook=unique_object)
-            if not BUNDLE.is_file() or BUNDLE.is_symlink() or not BUNDLE.resolve().is_relative_to(ROOT):
-                raise ReleaseError("Expected a regular local plugin bundle")
-            with BUNDLE.open("rb") as file:
-                bundle = file.read(MAX_BUNDLE + 1)
+        metadata = json.loads(METADATA.read_bytes(), object_pairs_hook=unique_object)
+        if not BUNDLE.is_file() or BUNDLE.is_symlink() or not BUNDLE.resolve().is_relative_to(ROOT):
+            raise ReleaseError("Expected a regular local plugin bundle")
+        with BUNDLE.open("rb") as file:
+            bundle = file.read(MAX_BUNDLE + 1)
     except (OSError, ValueError, RecursionError):
         raise ReleaseError("Check the release files and run npm --prefix ui_workflow run build:plugin") from None
-    shape = (
-        r"apiVersion: nap\.service/v1\nid: media-workflow\nlabel: Media Workflow\n"
-        r"description: [\w ，、。.\-]+\ngroup: Tools\nmcp:\n"
-        r"  url: https://workflow\.example\.com/mcp\n"
-        r"saas_url: https://workflow\.example\.com/api\nui_panel: media-workflow\n?"
-    )
-    if not re.fullmatch(shape, template):
-        raise ReleaseError("Unexpected Media Workflow ServiceSpec template")
-    spec = template.replace("https://workflow.example.com", service).encode()
-    if not version:
-        return spec, None
     panel = {"id": "media-workflow", "label": "Media Workflow"}
     if not isinstance(metadata, dict) or metadata.get("lazy") is not True or metadata != {
         "lazy": True, "owns": {"panels": [panel]}
@@ -93,80 +110,109 @@ def load_release(service, version):
         raise ReleaseError("Invalid lazy panel metadata")
     if not 0 < len(bundle) <= MAX_BUNDLE:
         raise ReleaseError("Plugin bundle must be nonempty and at most 20 MiB")
-    # Sanity check the intended entry point without executing provider code.
-    markers = (b"window.tos", b"registerPanel", b"/_saas/media-workflow")
+    markers = (b"window.tos", b"registerPanel", b"/_saas/media-workflow", b"nap.panel/v1")
     if not all(part in bundle for part in markers) or not re.search(
         rb"""\bid\s*:\s*["']media-workflow["']""", bundle
     ):
         raise ReleaseError("Expected the media-workflow workspace panel bundle")
-    declaration = (
-        f"plugin:\n  id: {PLUGIN_ID}\n  version: {json.dumps(version)}\n"
-        "  lazy: true\n  bundle: ./dist/media-workflow.js\n"
-    )
-    return spec.rstrip(b"\n") + b"\n" + declaration.encode(), bundle
 
-
-def release_options(cli):
-    cli.add_argument("--plugin", action="store_true", help="Include the independently built UI bundle")
-    cli.add_argument("--version", help="Plugin version, required with --plugin")
-    cli.add_argument("--spec-only", action="store_true", help="Submit a reference without installing the plugin")
-    cli.add_argument("--release-dir", type=Path, help="Keep the declaration and bundle together in a new directory")
-
-
-def release(platform, service, args, apply):
-    if args.plugin != (args.version is not None) or (
-        args.plugin and not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", args.version)
-    ):
-        raise ReleaseError("Use --plugin together with --version and a valid plugin version")
-
-    spec, bundle = load_release(service, args.version)
-    inherit = ["PATH", "SSL_CERT_FILE", "SSL_CERT_DIR"]
-    if apply:
-        inherit.append("REGISTRATION_TOKEN")
-        if args.plugin and not args.spec_only:
-            inherit.append("PLUGIN_ADMIN_TOKEN")
-    env = {name: os.environ[name] for name in inherit if name in os.environ}
-    env["PLATFORM_URL"] = platform
-
-    # The CLI resolves bundle relative to service.yaml. Stage only the bytes
-    # checked above, never a symlink back into the build tree.
+    header, _, access = template.partition("access:\n")
+    if (not header.startswith("apiVersion: nap.service/v2\nid: media-workflow\n")
+            or header.count("https://workflow.example.com") != 2
+            or header.count('version: "REPLACE_VERSION"') != 1):
+        raise ReleaseError("Unexpected Media Workflow ServiceSpec template")
+    digest = hashlib.sha256(bundle).hexdigest()
+    header = header.replace("https://workflow.example.com", service).replace("REPLACE_VERSION", version)
+    # Pin these exact bytes. The generic CLI checks plugin.sha256 before upload.
+    operations = select_operations(access, args.exclude, args.panel_read_only)
+    spec = header + f'  sha256: "{digest}"\naccess:\n' + operations
+    root = args.release_dir
     try:
-        if args.release_dir:
-            args.release_dir.mkdir(mode=0o700)
-            directory = nullcontext(args.release_dir)
-        else:
-            directory = tempfile.TemporaryDirectory(prefix="media-workflow-")
-        with directory as folder:
-            root = Path(folder)
-            if bundle is not None:
-                (root / "dist").mkdir()
-                (root / "dist/media-workflow.js").write_bytes(bundle)
-            manifest = root / "service.yaml"
-            manifest.write_bytes(spec)
-            command = [os.environ.get("INFRA_CLI", "infra"), "service", "apply", "-f", str(manifest)]
-            if not apply:
-                command.append("--dry-run")
-            if args.spec_only:
-                command.append("--spec-only")
-            # Preserve the structured receipt and exit status, including partial failures.
-            return subprocess.run(command, env=env, check=False).returncode
+        root.mkdir(mode=0o700)
+        (root / "dist").mkdir()
+        (root / "dist/media-workflow.js").write_bytes(bundle)
+        (root / "service.yaml").write_text(spec, encoding="utf-8")
     except FileExistsError:
         raise ReleaseError("Use a new release directory. Existing releases cannot be overwritten.") from None
     except OSError:
-        raise ReleaseError("Check the release directory and the infra executable (INFRA_CLI).") from None
+        raise ReleaseError("Cannot create the release files. Check the output directory.") from None
+    print(json.dumps({"service_id": "media-workflow", "version": version, "plugin_sha256": digest}))
+    return 0
+
+
+def publish(args, platform):
+    credential = os.environ.get("SERVICE_CREDENTIAL", "")
+    if not re.fullmatch(r"[!-~]+", credential):
+        raise ReleaseError("Set SERVICE_CREDENTIAL in the publishing environment")
+    env = {k: os.environ[k] for k in ("PATH", "SSL_CERT_FILE", "SSL_CERT_DIR") if k in os.environ}
+    env.update(PLATFORM_URL=platform, SERVICE_CREDENTIAL=credential)
+    cmd = [os.environ.get("INFRA_CLI", "infra"), "service", args.action]
+    if args.action in ("preview", "submit"):
+        cmd.extend(["-f", str(args.release_dir / "service.yaml")])
+    else:
+        cmd.extend(["--id", "media-workflow"])
+    if args.action == "submit":
+        cmd.extend(["--base-version", str(args.base_version), "--request-id", args.request_id])
+        if args.replace_version is not None:
+            cmd.extend(["--replace-version", str(args.replace_version)])
+        if args.confirm_digest is not None:
+            cmd.extend(["--confirm-digest", args.confirm_digest])
+    elif args.action == "withdraw":
+        cmd.extend(["--version", str(args.version), "--digest", args.digest])
+    try:
+        # Preserve the complete status and exit code. Never auto-confirm or retry.
+        return subprocess.run(cmd, env=env, check=False).returncode
+    except OSError:
+        raise ReleaseError("Check the infra executable (INFRA_CLI).") from None
+
+
+def release_options(actions, *, local=False):
+    stage = actions.add_parser("prepare", help="Create a new review directory offline", allow_abbrev=False)
+    if not local:
+        stage.add_argument("--service-origin", required=True, help="Workflow origin hosting /api and /mcp")
+    stage.add_argument("--version", required=True, help="Plugin version for this build")
+    stage.add_argument("--exclude", action="append", default=[], metavar="SOURCE:OPERATION",
+                       help="Repeat to omit commands, e.g. agent:create_workflow_draft. Use app to omit all App access")
+    stage.add_argument("--panel-read-only", action="store_true", help="Omit panel writes and their session hints")
+    online = {}
+    for action in ("preview", "submit", "status", "withdraw"):
+        parser = actions.add_parser(action, help=f"Run infra service {action} online", allow_abbrev=False)
+        if not local:
+            parser.add_argument("--platform-url", default=os.environ.get("PLATFORM_URL", ""), help="Platform origin")
+        online[action] = parser
+    for parser in (stage, online["preview"], online["submit"]):
+        parser.add_argument("--release-dir", type=Path, required=True, help="Directory containing service.yaml and dist/")
+    submit = online["submit"]
+    submit.add_argument("--base-version", required=True, type=int, help="Current service version, 0 for first release")
+    submit.add_argument("--request-id", required=True, help="Stable ID for this submission")
+    submit.add_argument("--replace-version", type=int, help="Pending version to replace")
+    submit.add_argument("--confirm-digest", help="Reviewed impact digest from preview")
+    online["withdraw"].add_argument("--version", required=True, type=int, help="Pending service version")
+    online["withdraw"].add_argument("--digest", required=True, help="Pending service digest")
+    return stage
+
+
+def parse(cli, argv):
+    args, extra = cli.parse_known_args(argv)
+    if extra:
+        cli.error("Unexpected arguments. Supply credentials through environment variables only.")
+    if args.action == "submit" and (
+        args.base_version < 0 or (args.replace_version is not None and args.replace_version <= 0)
+    ):
+        cli.error("Invalid base or replacement version")
+    if args.action == "withdraw" and args.version <= 0:
+        cli.error("Expected a positive pending version")
+    return args
 
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cli.add_argument("--service-origin", required=True, help="Workflow origin hosting /api and /mcp")
-    cli.add_argument("--platform-url", default=os.environ.get("PLATFORM_URL", ""), help="Platform origin")
-    cli.add_argument("--apply", action="store_true", help="Publish instead of running an offline preview")
-    release_options(cli)
-    args, extra = cli.parse_known_args(argv)
-    if extra:
-        cli.error("Unexpected arguments. Supply credentials through environment variables only.")
+    release_options(cli.add_subparsers(dest="action", required=True))
+    args = parse(cli, argv)
     try:
-        return release(origin(args.platform_url), origin(args.service_origin), args, args.apply)
+        if args.action == "prepare":
+            return prepare(args, origin(args.service_origin))
+        return publish(args, origin(args.platform_url))
     except ReleaseError as exc:
         print(f"Release failed. {exc}", file=sys.stderr)
         return 1

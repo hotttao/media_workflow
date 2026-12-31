@@ -58,7 +58,7 @@ func (s Service) store(ctx context.Context, o string, r d.Resource, data []byte)
 	if err != nil {
 		return d.Resource{}, err
 	}
-	if r.EvidenceKind == d.UserSelection && format != "jpeg" && format != "png" {
+	if r.EvidenceKind != "" && format != "jpeg" && format != "png" {
 		return d.Resource{}, d.BadImage
 	}
 	r.ID = id()

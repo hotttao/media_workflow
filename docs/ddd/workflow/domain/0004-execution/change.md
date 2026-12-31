@@ -1,5 +1,13 @@
 # 变更记录
 
+## 2026-12-31　[自动生图交付](../../../../../../media_infra/docs/spec/0025_chatgpt-image-use.md)
+
+设备按冻结方式交付，回执类型不匹配时拒绝完成。
+
+## 2026-12-31　[Workflow 接入 ServiceSpec v2](../../workflow/0006-platform_access/platform_access.md)
+
+作业归用户所有，App 可在没有工作区的情况下直接发起。执行授权和取消判断不依赖发起请求的会话存活。
+
 ## 2026-12-26　[Agent 画布与插件式 Worker 评审](../../../../spec/0001_resource-workflow.md)
 
 区分每轮逻辑调用和每次派发，固定执行绑定。记录执行等待期限和远端操作标识，便于断线查证并防止重复调用。

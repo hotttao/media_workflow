@@ -17,7 +17,7 @@ import (
 
 // Exercise the real registration, snapshot, delivery and lineage records
 // inside TestRuntimePostgres's disposable direct-job transaction.
-func verifyInteractiveImage(t *testing.T, db *gorm.DB, def, ref, png string) {
+func verifyDirectImage(t *testing.T, db *gorm.DB, def, ref, png, evidence string) {
 	t.Helper()
 	const owner = "demo"
 	ctx := t.Context()
@@ -25,8 +25,8 @@ func verifyInteractiveImage(t *testing.T, db *gorm.DB, def, ref, png string) {
 	source := draftrepo.New(db)
 	lib := service.Library{Repo: source}
 	cap, err := lib.AddCapability(ctx, owner, draft.Capability{
-		Key: "example.image", Binding: "pull:interactive", DefinitionID: def,
-		InteractiveImage: true, Ports: []string{"images"},
+		Key: "example." + evidence, Binding: "pull:" + evidence, DefinitionID: def,
+		InteractiveImage: evidence == d.UserSelection, AutomaticImage: evidence == d.WorkerGenerated, Ports: []string{"images"},
 	})
 	require.NoError(t, err)
 	page, err := lib.Capabilities(ctx, owner, draft.Filter{Query: cap.Key, Limit: 10})
@@ -52,7 +52,8 @@ func verifyInteractiveImage(t *testing.T, db *gorm.DB, def, ref, png string) {
 		c, err := svc.Claim(device, owner, q)
 		require.NoError(t, err)
 		require.NotNil(t, c)
-		require.True(t, c.Node.InteractiveImage)
+		require.Equal(t, cap.InteractiveImage, c.Node.InteractiveImage)
+		require.Equal(t, cap.AutomaticImage, c.Node.AutomaticImage)
 		require.Equal(t, in.Inputs.Prompt, c.Node.Prompt)
 		require.NotNil(t, c.Inputs)
 		require.Len(t, c.Inputs, len(refs))
@@ -74,7 +75,13 @@ func verifyInteractiveImage(t *testing.T, db *gorm.DB, def, ref, png string) {
 		receipt := engine.Receipt{LeaseKey: c.LeaseKey, Content: png}
 		_, err = svc.Complete(device, owner, receipt)
 		require.ErrorIs(t, err, d.Invalid)
-		receipt.EvidenceKind = d.UserSelection
+		receipt.EvidenceKind = d.WorkerGenerated
+		if cap.AutomaticImage {
+			receipt.EvidenceKind = d.UserSelection
+		}
+		_, err = svc.Complete(device, owner, receipt)
+		require.ErrorIs(t, err, d.Invalid)
+		receipt.EvidenceKind = evidence
 		_, err = svc.Complete(other, owner, receipt)
 		require.ErrorIs(t, err, d.Stale)
 		job, err := svc.Complete(device, owner, receipt)
@@ -83,7 +90,7 @@ func verifyInteractiveImage(t *testing.T, db *gorm.DB, def, ref, png string) {
 		image, err := svc.Get(ctx, owner, engine.Read{ID: job.Outputs["image"]})
 		require.NoError(t, err)
 		require.Equal(t, j.ID, image.Job)
-		require.Equal(t, d.UserSelection, image.EvidenceKind)
+		require.Equal(t, evidence, image.EvidenceKind)
 		history, err := svc.Trace(ctx, owner, engine.Trace{ID: image.ID, Direction: "upstream"})
 		require.NoError(t, err)
 		require.Equal(t, image, history.Resources[0])
@@ -102,7 +109,8 @@ func verifyInteractiveImage(t *testing.T, db *gorm.DB, def, ref, png string) {
 	c, err := svc.Claim(device, owner, q)
 	require.NoError(t, err)
 	require.NotNil(t, c)
-	require.True(t, c.Node.InteractiveImage)
+	require.Equal(t, cap.InteractiveImage, c.Node.InteractiveImage)
+	require.Equal(t, cap.AutomaticImage, c.Node.AutomaticImage)
 	require.NoError(t, db.Exec("UPDATE catalog_jobs SET expires_at=now() - interval '1 minute' WHERE job_id=?", job.ID).Error)
 	reclaimed, err := svc.Claim(device, owner, q)
 	require.NoError(t, err)
@@ -116,6 +124,6 @@ func verifyInteractiveImage(t *testing.T, db *gorm.DB, def, ref, png string) {
 	require.ErrorIs(t, err, d.Closed)
 	_, err = svc.Cancel(ctx, owner, engine.JobKey{ID: job.ID})
 	require.NoError(t, err)
-	_, err = svc.Complete(device, owner, engine.Receipt{LeaseKey: reclaimed.LeaseKey, Content: png, EvidenceKind: d.UserSelection})
+	_, err = svc.Complete(device, owner, engine.Receipt{LeaseKey: reclaimed.LeaseKey, Content: png, EvidenceKind: evidence})
 	require.ErrorIs(t, err, d.Stale)
 }

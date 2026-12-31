@@ -32,6 +32,7 @@ export type GraphNode = {
 };
 export type Capability = {
   interactive_image?: boolean;
+  automatic_image?: boolean;
   key: string;
   binding: string;
   ports: string[];

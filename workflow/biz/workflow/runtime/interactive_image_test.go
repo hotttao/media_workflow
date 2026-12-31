@@ -1,9 +1,12 @@
 package runtime
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/gif"
 	"strings"
 	"testing"
 	"time"
@@ -53,9 +56,17 @@ func newImageFixture() *imageFixture {
 	}
 }
 
-func TestInteractiveInputsAndSnapshot(t *testing.T) {
+func TestDirectImageInputsAndSnapshot(t *testing.T) {
+	for _, automatic := range []bool{false, true} {
+		verifyImageInputsAndSnapshot(t, automatic)
+	}
+}
+
+func verifyImageInputsAndSnapshot(t *testing.T, automatic bool) {
+	t.Helper()
 	ctx := t.Context()
 	f := newImageFixture()
+	f.cap.InteractiveImage, f.cap.AutomaticImage = !automatic, automatic
 	s := Service{Repo: f}
 	in := Invocation{Capability: f.cap.Key}
 	in.Inputs.Images = []string{}
@@ -72,7 +83,8 @@ func TestInteractiveInputsAndSnapshot(t *testing.T) {
 	require.Equal(t, map[string]string{}, job.Inputs)
 	var plan d.Plan
 	require.NoError(t, json.Unmarshal(f.plan, &plan))
-	require.True(t, plan.Nodes[0].InteractiveImage)
+	require.Equal(t, !automatic, plan.Nodes[0].InteractiveImage)
+	require.Equal(t, automatic, plan.Nodes[0].AutomaticImage)
 	require.Equal(t, in.Inputs.Prompt, plan.Nodes[0].Prompt)
 	require.Equal(t, f.cap.DefinitionID, plan.Nodes[0].Definition)
 	in.Inputs.Images = nil
@@ -116,17 +128,30 @@ func TestEvidenceBoundToSignature(t *testing.T) {
 	f.record.Expires = time.Now().Add(time.Minute)
 	f.record.Job.Status = "running"
 	r := Receipt{LeaseKey: LeaseKey{Job: job.ID, Operation: job.Steps[0].Operation, Lease: f.record.Lease}, Content: base64.StdEncoding.EncodeToString(source(t))}
-	for _, kind := range []string{"", "verified_provider"} {
+	for _, kind := range []string{"", "verified_provider", d.WorkerGenerated} {
 		r.EvidenceKind = kind
 		_, err = s.Complete(ctx, "sam", r)
 		require.ErrorIs(t, err, d.Invalid)
 	}
 	r.EvidenceKind = d.UserSelection
 	f.record.Plan.Nodes[0].InteractiveImage = false
+	f.record.Plan.Nodes[0].AutomaticImage = true
+	_, err = s.Complete(ctx, "sam", r)
+	require.ErrorIs(t, err, d.Invalid)
+	f.record.Plan.Nodes[0].AutomaticImage = false
 	_, err = s.Complete(ctx, "sam", r)
 	require.ErrorIs(t, err, d.Invalid)
 	r.Content = ""
 	r.Failed = true
 	_, err = s.Complete(ctx, "sam", r)
 	require.ErrorIs(t, err, d.Invalid)
+}
+
+func TestDirectImagesRejectGIF(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, gif.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 1, 1)), nil))
+	for _, evidence := range []string{d.UserSelection, d.WorkerGenerated} {
+		_, err := (Service{}).store(t.Context(), "sam", d.Resource{EvidenceKind: evidence}, buf.Bytes())
+		require.ErrorIs(t, err, d.BadImage)
+	}
 }

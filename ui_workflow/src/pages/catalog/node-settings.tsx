@@ -5,15 +5,17 @@ const operations = ["copy", "crop", "flip", "grayscale", "rotate"];
 export function NodeSettings({
   node,
   capabilities,
+  readOnly,
   nodes,
   change,
 }: {
   node: GraphNode;
   capabilities: Capability[];
+  readOnly: boolean;
   nodes: GraphNode[];
   change: (patch: Partial<GraphNode>) => void;
 }) {
-  const { definitions, tr, session } = useCatalog();
+  const { definitions, tr } = useCatalog();
   const pull = node.binding?.startsWith("pull:");
   const builtin = node.capability?.replace(/^builtin\./, "");
   const custom =
@@ -115,7 +117,7 @@ export function NodeSettings({
           {signature.ports.join(" + ")} → {signature.output}
         </small>
       )}
-      {custom && !signature && !session.read_only && (
+      {custom && !signature && !readOnly && (
         <small>{tr("catalog.capabilityUnavailable")}</small>
       )}
       {builtin === "crop" && (
@@ -198,7 +200,7 @@ export function NodeSettings({
                   >
                     {sources}
                   </select>
-                  {!session.read_only && (
+                  {!readOnly && (
                     <button
                       type="button"
                       aria-label={tr("catalog.unlink")}
@@ -225,7 +227,7 @@ export function NodeSettings({
               </label>
             </div>
           ))}
-          {!session.read_only &&
+          {!readOnly &&
             links.length > 0 &&
             links.length < 32 &&
             options.length > 0 && (

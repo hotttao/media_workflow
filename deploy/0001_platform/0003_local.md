@@ -4,7 +4,7 @@ Workflow 提供者独立发布 [ServiceSpec](0001_service.yaml) 和工作区面�
 
 ## 运行身份
 
-Infra 模式下，`workflow/cmd/catalog` 用部署方固定的签发者和 JWKS 地址验证平台凭据。按[服务身份设计](../../../media_infra/docs/spec/0018_service-spec-identity.md)配置该实例的运行授权，确保服务地址、面板和操作范围一致。发布令牌只供发布任务使用。
+Infra 模式下，`workflow/cmd/catalog` 用部署方固定的签发者和 JWKS 地址验证平台凭据。按[运行授权设计](../../docs/ddd/workflow/workflow/0006-platform_access/platform_access.md)配置该实例的运行授权，确保服务地址、面板和操作范围一致。发布令牌只供发布任务使用。
 
 以下命令从仓库根目录启动测试服务。先准备独立的测试数据库，注入 `CATALOG_DSN`，替换示例签发者和公钥地址。`CATALOG_INFRA_ISSUER` 要与 Infra 身份策略中的 `issuer` 完全一致。`CATALOG_INFRA_JWKS_URL` 指向该实例的 identity 公钥端点。两项同时配置，使用 HTTPS，回环联调可用 HTTP。
 
@@ -16,8 +16,8 @@ export CATALOG_INFRA_JWKS_URL=https://infra.example.com/.well-known/jwks.json
 
 | 请求 | Workflow 获取的主体及限制 |
 |---|---|
-| `POST /mcp` | Agent 由 `agent_gateway` 转发。签名主体为工作区所有者。工具清单和实际调用都只允许列入 `operations` 的只读工具 |
-| `GET /api/session` | 面板由 `control_plane` 转发。签名主体为当前浏览者。`operations` 需含 `session.read`，同时包含授权写命令才返回 `read_only=false`。不创建 Workflow Cookie |
+| `POST /mcp` | Agent 由 `agent_gateway` 转发。签名主体为工作区所有者。清单和执行按 `operations` 过滤。获批的托管制片会话可新建草稿。不能修改、发布或执行 |
+| `GET /api/session` | 面板由 `control_plane` 转发。签名主体为当前浏览者。`operations` 需含 `session.read`，`write_operations` 逐项给出写提示，非空时才返回 `read_only=false`。不创建 Workflow Cookie |
 | `POST /api/catalog` | 面板仍按浏览者授权，App 按托管用户授权。校验实际命令及其数据归属。设备专用命令均拒绝 |
 
 服务核验 ES256 签名、`kid`、`iss`、`purpose=service`、唯一受众 `service:media-workflow`、用户、来源、工作区或应用、操作、请求方法及路径、策略修订号和有效时间。凭据最长 60 秒，公钥缓存最多一分钟。未知公钥按需刷新，失败时拒绝。审计日志使用 `correlation_id` 关联操作。无效的 Bearer 不会回退到静态用户、Cookie 或 OAuth。
@@ -38,45 +38,41 @@ docker network inspect media-infra_default --format '{{json .IPAM.Config}}'
 python3 -IB deploy/scripts/0002_platform/0002_local.py serve --gateway 172.20.0.1/16
 ```
 
-## 2. 构建插件与预览
+## 2. 打包和预览
 
-按[前端说明](../../ui_workflow/README.md)安装 Node 24 和依赖。若可信的 `infra` 已在 PATH 中，可略过前两行。`INFRA_CLI` 是单个可执行文件路径。`preview` 固定使用目标 `http://127.0.0.1:18000`，调用 CLI 的 `--dry-run`，不需要凭据，不连接平台。版本由发布方分配，内容改变时换用新版本。
+管理员在 Infra 管理页为 `media-workflow` 登记实际提供者，将首次响应中的发布凭证交给受信的发布任务。已登记的服务先核对提供者，保留原 ID。**只在发布任务中注入 `SERVICE_CREDENTIAL`**。不用向面板、Worker 或 App 分发，也不需要插件管理员令牌。
+
+先构建面板。若 PATH 中已有可信的 `infra` 可跳过前两行。下面的本机脚本固定连接 `http://127.0.0.1:18000`，只有 `prepare` 是离线操作。每份制品使用一个尚不存在的发布目录。
 
 ```bash
 export INFRA_CLI="$(mktemp -d)/infra"
 (cd ../media_infra && go build -o "$INFRA_CLI" ./control_plane/cmd/infra)
 npm --prefix ui_workflow run build:plugin
 python3 -IB -m unittest discover -s deploy/scripts/0002_platform
-python3 -IB deploy/scripts/0002_platform/0002_local.py preview \
-  --gateway 172.20.0.1/16 --plugin --version 1.0.0 \
-  --release-dir ui_workflow/dist/release-1.0.0
+tool=deploy/scripts/0002_platform/0002_local.py
+release=ui_workflow/dist/release-1.0.0
+python3 -IB "$tool" prepare --gateway 172.20.0.1/16 --version 1.0.0 --release-dir "$release"
+# 在凭证已经注入的发布任务中运行
+python3 -IB "$tool" preview --release-dir "$release"
 ```
 
-`--release-dir` 指定一个尚不存在的目录，保留 `service.yaml` 和 `dist/media-workflow.js`，便于审核、移交和补交。未指定时用临时目录。脚本从模板渲染实际来源，保留 `ui_panel: media-workflow`。附加的 `plugin` 指定 `id: media-workflow-web`、版本、`lazy: true` 和相对路径 `./dist/media-workflow.js`。CLI 计算摘要，生成与[元数据](0002_plugin.json)一致的面板归属。只将摘要和引用写入服务登记请求。
+- `prepare` 固定 `service.yaml`、相对路径 `dist/media-workflow.js` 和 SHA-256。CLI 在上传前再次核对脚本。首次迁入要与已安装的独占插件版本、实际字节、懒加载方式和归属一致。新内容使用新版本号。
+- [完整模板](0001_service.yaml)申请所有已集成的操作。逐项评估实际用途。仅供查询时可在 `prepare` 后追加 `--panel-read-only --exclude agent:create_workflow_draft --exclude app`。可多次使用 `--exclude 来源:操作`，移除面板写操作会同步移除会话提示。预览不足以授予调用权。
+- 查看 `current`、`pending`、`missing`、`removed` 和 `affected_bindings`。只有批准对应的私网目标后代理才会转发。v2 的授权在线管理，无须修改网桥白名单文件。公网使用 [0001_register.py](../scripts/0002_platform/0001_register.py)，打包改用 `--service-origin https://实际服务域名`，在线命令配置 `PLATFORM_URL`。
 
-## 3. 审核并发布
-
-管理员按[接入标准](../../../media_infra/docs/interface/service_spec.md)核对提供者、服务 ID 与所有授权来源，保留其他提供者。下面是示例授权，实际修改授权时更新修订号。
-
-```json
-{
-  "provider_id": "media-workflow",
-  "service_id": "media-workflow",
-  "allowed_origins": ["http://172.20.0.1:18093"],
-  "grant_revision": "1"
-}
-```
-
-仅向使用该来源的代理放行精确 origin。MCP 对应 `MCP_PROXY_PRIVATE_ORIGINS`，管理 API 对应 `CONTROL_MCP_PROXY_PRIVATE_ORIGINS`，内部模式不需要额外的 OAuth 来源授权。审批插件代码、ID、实际字节摘要、版本和平台地址后，由可信发布环境注入 `PLUGIN_ADMIN_TOKEN` 和短期 `REGISTRATION_TOKEN`，用前一步核准的同一目录发布。
+## 3. 提交、授权与核对
 
 ```bash
-export PLATFORM_URL=http://127.0.0.1:18000
-"$INFRA_CLI" service apply -f ui_workflow/dist/release-1.0.0/service.yaml
+# 首次登记基准为 0，以后填预览中的 current.version。REQUEST_ID 在同一次发布重试时保持不变。
+python3 -IB "$tool" submit --release-dir "$release" --base-version 0 --request-id "$REQUEST_ID"
+python3 -IB "$tool" status
+# 如需撤回未生效的候选，使用 pending.version 和 pending.digest
+# python3 -IB "$tool" withdraw --version "$PENDING_VERSION" --digest "$PENDING_DIGEST"
 ```
 
-- CLI 先预检插件，按需安装，再登记服务。检查回执中的 `plugin.state`、`catalog.state`、`catalog.changed` 和 `correlation_id`。同一插件串行发布。完全相同的重试应复用插件并返回 `changed=false`。
-- 如果插件已安装且登记失败，保留制品，查清目录错误并修复。只注入 `REGISTRATION_TOKEN`，在上一条命令后追加 `--spec-only`，按同一摘要补交。上传结果未知时先查插件管理清单，避免盲目重发。
-- 在受控流水线中也可将 `preview` 换为 `publish` 并省略 `--release-dir`，直接从已审核的构建结果发布。`publish --plugin --version 1.0.0 --spec-only` 可按当前构建产物提交引用。省略 `--plugin --version` 时保留面板声明，平台必须已有唯一、启用并声明该面板的插件，此时不校验具体插件版本。
+1. 若预览返回 `confirm_digest`，先核对受影响的工作区，再向提交命令传 `--confirm-digest`。替换候选须用新请求 ID，另带 `--replace-version` 指定待替换版。响应不明先查状态，再按原 ID 和原参数重试。
+2. 管理员核对候选版本、摘要、`policy_revision` 和缺口。私网、脚本和需要的运行访问按[平台接入标准](../../../media_infra/docs/interface/service_spec.md)审批。App 只给实际客户 ID。Agent 建稿限定在指定用户、客户端和制片角色。面板 GET 与 POST 的写操作配对审批。不要把设备接单权限授予任何页面。
+3. 以 `current.digest` 等于预览的声明摘要为准。插件版本、脚本摘要和服务声明版本是不同字段。候选未生效时保留原生效版。若已批准但未切换，先核对审批缺口和影响确认。已生效的回退按当前基准重新发布可信制品。
 
 ## 4. 消费与验收
 

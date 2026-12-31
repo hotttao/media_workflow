@@ -2,7 +2,7 @@
 name: workflow_definition
 description: 将一组可编辑的资源依赖转化为有明确版本的执行计划
 dependencies: [resource_definition, capability]
-related_workflow: [authoring, publication]
+related_workflow: [platform_access, authoring, publication]
 ---
 
 # 流程定义与发布
@@ -13,12 +13,14 @@ related_workflow: [authoring, publication]
 
 管理可编辑的语义图和独立布局，决定图的合法性、计划内容和是否可用于新作业。引擎调用归发布编排，运行实例与执行结果归执行领域。
 
-[当前 MCP 契约](../../../../spec/0002_workflow/0001_catalog.md)　支持显式资源输入、整图保存、读取与确认删除。完整图校验、布局与发布待实现。
+[当前 Catalog 契约](../../../../spec/0002_workflow/0001_catalog.md)支持新建、整图保存、读取、确认删除与流程发布。[平台入口](../../workflow/0006-platform_access/platform_access.md)独立约束哪些调用方可以发起这些命令。流程发布不更换服务声明。
 
 ## 能力清单
 
 | 能力 | 决定 | 接口 |
 |---|---|---|
+| 只新建 | 服务分配新 ID 和初始修订，不接受指定目标、所有者或预期修订 | `create_workflow_draft` |
+| 更新已有图 | 同一所有者按目标和预期修订更新。App 保存必须有目标，Infra Web 保存无目标时可新建。Agent 不得保存 | `save_workflow_draft` |
 | 编辑校验 | 检查输入端口、图和输出完整性 | 待 IDL 定义 |
 | 保存画布布局 | 按独立布局修订提交位置 | 待 IDL 定义 |
 | 冻结与发布 | 生成唯一快照并确认引擎登记 | 待 IDL 定义 |
@@ -46,20 +48,20 @@ WorkflowDraftChanged 在草稿提交后通知有权查看的客户端。修订�
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | workflow_id | uuid | 流程身份 |
-| workspace_id | uuid | 所属工作区 |
+| owner | text | 平台已验证的用户主体，归属不随入口和会话变化 |
 | revision | bigint | 草稿修订 |
 | draft | jsonb | 流程端口和节点。节点含稳定键、精确节点类型、可选执行绑定、参数、输入来源 |
 
 #### 约束与索引
 
-主键 workflow_id，按工作区查询。更新按 revision 比较。
+按 `(owner, workflow_id)` 定位，引用、布局和版本都在该所有者下解析。更新按 revision 比较。工作区变更、解绑或删除均不转移草稿。
 
 ### `workflow_edit_receipts`
 
 | 字段 | 类型 | 含义 |
 |---|---|---|
-| workspace_id | uuid | 调用空间 |
-| subject_id | uuid | 已验证的操作者 |
+| owner | text | 已验证的用户主体 |
+| tool | text | 实际命令名，区分新建和保存 |
 | request_key | text | 编辑操作的稳定请求键 |
 | request_digest | bytea | 目标、预期修订和有序操作的摘要 |
 | workflow_id | uuid | 创建或编辑的流程 |
@@ -67,7 +69,7 @@ WorkflowDraftChanged 在草稿提交后通知有权查看的客户端。修订�
 
 #### 约束与索引
 
-主键 (workspace_id, subject_id, request_key)。首次创建尚无流程 ID，重试仍能取回同一结果。与草稿原子写入，保留至草稿删除。
+对应 Catalog 的 `catalog_receipts`，主键 `(owner, tool, request_key)`。同一用户跨入口可在获准执行同一命令时重试。回执与草稿、字段引用一起提交。历史回执仅证明当次提交，不能用来读取已删除对象的当前状态。
 
 ### `workflow_layouts`
 
@@ -100,7 +102,7 @@ WorkflowDraftChanged 在草稿提交后通知有权查看的客户端。修订�
 
 ## 能力详细说明
 
-1. 用户或 Agent 提交具名端口和节点。每个节点显式选一个 Recipe 版本，端口按声明 ID 连接，并检查字段、基数和约束。允许缺少必填来源或尚未选择绑定，拒绝悬空连线、越权引用和环。校验返回节点、端口、字段号和原因，允许保存未完整草稿。
+1. 用户可在获准范围内创建和更新，具备专门许可的托管 Agent 仅能提交新图。每个节点显式选一个 Recipe 版本，端口按声明 ID 连接，并检查字段、基数和约束。允许缺少必填来源或尚未选择绑定，拒绝悬空连线、越权引用和环。校验返回节点、端口、字段号和原因，允许保存未完整草稿。
 2. 按修订冻结全部引用，含输入的必要字段及解释依据、能力、生成方式、输出规则、审批、重试和每个节点的执行绑定。绑定必须属于所选节点版本且授权有效。校验成功才记录待发布版本。引擎实际定义匹配后才置为可提交。
 3. 停用拒绝新 Job。再次编辑生成另一修订，已接受的 Job 不跟随草稿漂移。
 

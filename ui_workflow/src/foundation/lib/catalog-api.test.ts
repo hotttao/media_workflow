@@ -1,7 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { Catalog } from "./catalog-api";
+import { Catalog, canWrite } from "./catalog-api";
 
-const owner = { owner: "infra-user", read_only: false };
+const owner = {
+  owner: "infra-user",
+  read_only: false,
+  write_operations: ["save_workflow_draft"],
+};
 function fixture() {
   const send = vi.fn();
   vi.stubGlobal("fetch", send);
@@ -66,10 +70,42 @@ test.each([
 test.each([
   { ...owner, owner: "other" },
   { ...owner, read_only: true },
+  { ...owner, write_operations: ["delete_workflow_draft"] },
 ])("identity change clears the prior panel", async (next) => {
   const { send, client, expired } = fixture();
   await client.session();
   send.mockResolvedValueOnce(Response.json(next));
   await client.revalidate();
   expect(expired).toHaveBeenCalledOnce();
+});
+
+test("no write action follows from read_only=false alone", () => {
+  expect(
+    canWrite({ owner: owner.owner, read_only: false }, "save_workflow_draft"),
+  ).toBe(false);
+  expect(canWrite({ ...owner, read_only: true }, "save_workflow_draft")).toBe(
+    false,
+  );
+});
+
+test("an unknown proxy outcome keeps the panel request key until success", async () => {
+  const { send, client } = fixture();
+  await client.session();
+  send
+    .mockResolvedValueOnce(
+      Response.json({ code: "upstream_timeout" }, { status: 504 }),
+    )
+    .mockResolvedValueOnce(Response.json({ data: { revision: 1 } }))
+    .mockResolvedValueOnce(Response.json({ data: { revision: 1 } }));
+  const create = () =>
+    client.call("save_workflow_draft", { name: "Draft", nodes: [] }, true);
+  await expect(create()).rejects.toThrow("internal_error");
+  await create();
+  await create();
+  const [original, retry, next] = send.mock.calls
+    .slice(1)
+    .map(([, req]) => JSON.parse(req.body).request_key);
+  expect(original).toBeTruthy();
+  expect(retry).toBe(original);
+  expect(next).not.toBe(original);
 });

@@ -50,16 +50,22 @@ func TestOrderUsesDependenciesAndChecksPortContracts(t *testing.T) {
 	require.NoError(t, d.Validate())
 }
 
-func TestInteractiveCapabilityCannotBecomeCanvasNode(t *testing.T) {
-	c := Capability{Key: "example.image", DefinitionID: "afa3be71-1337-45e7-8589-77b28513239a", Binding: "pull:desk", Ports: []string{"images"}, InteractiveImage: true}
-	require.NoError(t, c.Validate())
-	n := Node{Capability: c.Key, DefinitionID: c.DefinitionID, Binding: c.Binding, Links: []Link{{Port: "images", Source: "a", Output: "image"}}}
-	require.False(t, c.Accepts(n))
-	c.VideoDefinition = "cea3be71-1337-45e7-8589-77b28513239a"
-	require.ErrorIs(t, c.Validate(), ErrInvalid)
-	c.VideoDefinition = ""
-	c.Ports = []string{"image"}
-	require.ErrorIs(t, c.Validate(), ErrInvalid)
-	c.InteractiveImage = false
-	require.NoError(t, c.Validate())
+func TestImageCapabilityCannotBecomeCanvasNode(t *testing.T) {
+	for _, automatic := range []bool{false, true} {
+		c := Capability{Key: "example.image", DefinitionID: "afa3be71-1337-45e7-8589-77b28513239a", Binding: "pull:desk", Ports: []string{"images"}, InteractiveImage: !automatic, AutomaticImage: automatic}
+		require.NoError(t, c.Validate())
+		require.Equal(t, &ImageConstraints{MaxImages: 4, PromptRequired: true, MaxPromptChars: 7500}, c.Describe().ImageInputs)
+		conflict := c
+		conflict.InteractiveImage, conflict.AutomaticImage = true, true
+		require.ErrorIs(t, conflict.Validate(), ErrInvalid)
+		n := Node{Capability: c.Key, DefinitionID: c.DefinitionID, Binding: c.Binding, Links: []Link{{Port: "images", Source: "a", Output: "image"}}}
+		require.False(t, c.Accepts(n))
+		c.VideoDefinition = "cea3be71-1337-45e7-8589-77b28513239a"
+		require.ErrorIs(t, c.Validate(), ErrInvalid)
+		c.VideoDefinition = ""
+		c.Ports = []string{"image"}
+		require.ErrorIs(t, c.Validate(), ErrInvalid)
+		c.InteractiveImage, c.AutomaticImage = false, false
+		require.NoError(t, c.Validate())
+	}
 }

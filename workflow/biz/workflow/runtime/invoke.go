@@ -51,10 +51,10 @@ func (s Service) Invoke(ctx context.Context, owner string, in Invocation, source
 	}
 	prompt := strings.TrimSpace(in.Inputs.Prompt)
 	video := c.VideoDefinition != ""
-	ordered := video || c.InteractiveImage
+	ordered := video || c.DirectImage()
 	if ordered {
 		minRefs, maxRefs, output := 2, 8, c.VideoDefinition
-		if c.InteractiveImage {
+		if c.DirectImage() {
 			// With no reference, the frozen declaration is the only output type.
 			minRefs, maxRefs, output = 0, draft.MaxImageReferences, c.DefinitionID
 		}
@@ -91,7 +91,7 @@ func (s Service) Invoke(ctx context.Context, owner string, in Invocation, source
 			inputs[c.Ports[i]] = id
 		}
 	}
-	n := d.Node{Key: "invoke", Capability: c.Key, Binding: c.Binding, Definition: c.DefinitionID, VideoDefinition: c.VideoDefinition, Prompt: prompt, InteractiveImage: c.InteractiveImage}
+	n := d.Node{Key: "invoke", Capability: c.Key, Binding: c.Binding, Definition: c.DefinitionID, VideoDefinition: c.VideoDefinition, Prompt: prompt, InteractiveImage: c.InteractiveImage, AutomaticImage: c.AutomaticImage}
 	plan := d.Plan{Nodes: []d.Node{n}}
 	snapshot, err := json.Marshal(plan)
 	if err != nil {

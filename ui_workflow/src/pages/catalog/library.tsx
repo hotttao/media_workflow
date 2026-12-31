@@ -1,5 +1,6 @@
 import { Archive, CopyPlus, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { canWrite } from "@/foundation/lib/catalog-api";
 import {
   type Capability,
   type Draft,
@@ -157,14 +158,14 @@ export function Library() {
   const [retired, setRetired] = useState(false);
   const [error, setError] = useState<unknown>();
   const [data, setData] = useState<{
-    recipes: Recipe[];
-    capabilities: Capability[];
+    recipes?: Recipe[];
+    capabilities?: Capability[];
   }>();
   useEffect(() => {
     let ignore = false;
     setError(undefined);
     const options = { definition_id: filter || undefined };
-    Promise.all([
+    Promise.allSettled([
       api.list<Recipe>("list_workflow_recipes", {
         ...options,
         include_retired: retired,
@@ -172,7 +173,17 @@ export function Library() {
       api.list<Capability>("list_workflow_capabilities", options),
     ])
       .then(([recipes, capabilities]) => {
-        if (!ignore) setData({ recipes, capabilities });
+        if (ignore) return;
+        setData({
+          recipes: recipes.status === "fulfilled" ? recipes.value : undefined,
+          capabilities:
+            capabilities.status === "fulfilled"
+              ? capabilities.value
+              : undefined,
+        });
+        if (recipes.status === "rejected") setError(recipes.reason);
+        else if (capabilities.status === "rejected")
+          setError(capabilities.reason);
       })
       .catch((err) => {
         if (!ignore) setError(err);
@@ -184,8 +195,8 @@ export function Library() {
   const reload = () => open({ kind: "library", id: "" });
   const matches = (s: string) =>
     s.toLowerCase().includes(query.trim().toLowerCase());
-  const recipes = data?.recipes.filter((r) => matches(r.name));
-  const capabilities = data?.capabilities.filter((c) => matches(c.key));
+  const recipes = data?.recipes?.filter((r) => matches(r.name));
+  const capabilities = data?.capabilities?.filter((c) => matches(c.key));
   const typeName = (id?: string) =>
     definitions.find((d) => d.definition_id === id)?.key ??
     id ??
@@ -309,32 +320,38 @@ export function Library() {
             {typeName(item.definition_id)} · {tr("catalog.sourceVersion")}{" "}
             {item.version_id}
           </small>
-          {!session.read_only && item.status === "published" && (
+          {item.status === "published" && (
             <div className="wf-row">
-              <button
-                type="button"
-                disabled={busy}
-                className="primary"
-                onClick={() => copy(item)}
-              >
-                <CopyPlus />
-                {tr("catalog.copyRecipe")}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                className="risk"
-                onClick={() => withdraw(item)}
-              >
-                <Archive />
-                {tr("catalog.withdrawRecipe")}
-              </button>
+              {canWrite(session, "create_draft_from_recipe") && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="primary"
+                  onClick={() => copy(item)}
+                >
+                  <CopyPlus />
+                  {tr("catalog.copyRecipe")}
+                </button>
+              )}
+              {canWrite(session, "retire_workflow_recipe") && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="risk"
+                  onClick={() => withdraw(item)}
+                >
+                  <Archive />
+                  {tr("catalog.withdrawRecipe")}
+                </button>
+              )}
             </div>
           )}
         </article>
       ))}
       <h2>{tr("catalog.capabilities")}</h2>
-      {session.can_publish_capability && <PublishCapability refresh={reload} />}
+      {canWrite(session, "publish_workflow_capability") && (
+        <PublishCapability refresh={reload} />
+      )}
       {capabilities?.map((item) => (
         <div className="wf-hit" key={item.key}>
           <strong>
@@ -345,19 +362,22 @@ export function Library() {
             {typeName(item.definition_id)} ·{" "}
             {item.interactive_image
               ? tr("catalog.interactiveImage")
-              : item.ports.join(" + ")}{" "}
+              : item.automatic_image
+                ? tr("catalog.automaticImage")
+                : item.ports.join(" + ")}{" "}
             → {item.output}
           </small>
-          {session.can_retire_capability && item.binding !== "local" && (
-            <button
-              className="risk"
-              type="button"
-              disabled={busy}
-              onClick={() => withdraw(item)}
-            >
-              {tr("catalog.withdrawCapability")}
-            </button>
-          )}
+          {canWrite(session, "retire_workflow_capability") &&
+            item.binding !== "local" && (
+              <button
+                className="risk"
+                type="button"
+                disabled={busy}
+                onClick={() => withdraw(item)}
+              >
+                {tr("catalog.withdrawCapability")}
+              </button>
+            )}
         </div>
       ))}
     </section>

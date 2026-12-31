@@ -56,7 +56,11 @@ test("publish an interactive image signature on a dedicated device queue", async
   const published: unknown[] = [];
   await page.route("**/api/session", (route) =>
     route.fulfill({
-      json: { owner: "author", read_only: false, can_publish_capability: true },
+      json: {
+        owner: "author",
+        read_only: false,
+        write_operations: ["publish_workflow_capability"],
+      },
     }),
   );
   await page.route("**/api/catalog", async (route) => {

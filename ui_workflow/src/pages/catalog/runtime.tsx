@@ -1,5 +1,6 @@
 import { ArrowRight, Download, Play, RefreshCw, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { canWrite } from "@/foundation/lib/catalog-api";
 import { useCatalog } from "./model";
 
 type Release = {
@@ -104,7 +105,7 @@ export function Runtime() {
   const definition = plan?.nodes[0]?.definition_id;
   const external = plan?.nodes.some((n) => n.binding !== "local");
   const tracking = jobs.some(active);
-  const writable = !session.read_only;
+  const canImport = canWrite(session, "import_resource");
   const t = tr;
   const showError = (e: unknown) =>
     setError(
@@ -143,12 +144,17 @@ export function Runtime() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: keep selection while refreshing only on demand.
   useEffect(() => {
     let live = true;
-    Promise.all([
+    Promise.allSettled([
       api.list<Release>("list_workflow_releases"),
       api.call<Page<Job>>("list_jobs"),
     ])
-      .then(([all, page]) => {
+      .then(([versions, history]) => {
         if (!live) return;
+        if (versions.status === "rejected" || history.status === "rejected")
+          setError("error");
+        const all = versions.status === "fulfilled" ? versions.value : [];
+        const page: Page<Job> =
+          history.status === "fulfilled" ? history.value : { items: [] };
         const ready = all
           .filter((r) => r.status === "published")
           .sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -240,7 +246,7 @@ export function Runtime() {
     setResource(undefined);
     setTrace(undefined);
     if (preview)
-      Promise.all([
+      Promise.allSettled([
         api.call<Resource>("get_resource", {
           resource_id: preview,
           include_content: true,
@@ -249,8 +255,10 @@ export function Runtime() {
       ])
         .then(([r, lineage]) => {
           if (live) {
-            setResource(r);
-            setTrace(lineage);
+            if (r.status === "fulfilled") setResource(r.value);
+            if (lineage.status === "fulfilled") setTrace(lineage.value);
+            if (r.status === "rejected" || lineage.status === "rejected")
+              setError("error");
           }
         })
         .catch(() => {
@@ -377,7 +385,7 @@ export function Runtime() {
                     ))}
                   </select>
                 </label>
-                {writable && (
+                {canImport && (
                   <>
                     <input
                       hidden
@@ -398,16 +406,18 @@ export function Runtime() {
                       <Upload />
                       {t("runtime.import")}
                     </button>
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={busy || !input || !definition}
-                      onClick={() => attempt(submit)}
-                    >
-                      <Play />
-                      {t("runtime.start")}
-                    </button>
                   </>
+                )}
+                {canWrite(session, "submit_job") && (
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={busy || !input || !definition}
+                    onClick={() => attempt(submit)}
+                  >
+                    <Play />
+                    {t("runtime.start")}
+                  </button>
                 )}
               </div>
               <div className="rt-hints">
@@ -419,7 +429,7 @@ export function Runtime() {
                     {n.key} · {n.capability} / {n.binding}
                   </small>
                 ))}
-                {writable && <small>{t("runtime.limit")}</small>}
+                {canImport && <small>{t("runtime.limit")}</small>}
               </div>
             </>
           ) : (
@@ -469,7 +479,7 @@ export function Runtime() {
                 {job.error && (
                   <p className="risk">{t(`runtime.${job.error}`)}</p>
                 )}
-                {session.can_resume_job &&
+                {canWrite(session, "resume_job") &&
                   job.direct &&
                   job.status === "paused" &&
                   (job.error === "login_required" ||
@@ -494,21 +504,22 @@ export function Runtime() {
                       {t("runtime.resume")}
                     </button>
                   )}
-                {writable &&
-                  (cancellable(job)
-                    ? session.can_cancel_job
-                    : job.version_id && job.status !== "succeeded") && (
-                    <button
-                      type="button"
-                      className={cancellable(job) ? "risk" : "primary"}
-                      disabled={busy}
-                      onClick={() => attempt(() => update(job))}
-                    >
-                      {cancellable(job)
-                        ? t("runtime.cancel")
-                        : t("runtime.retry")}
-                    </button>
-                  )}
+                {(cancellable(job)
+                  ? canWrite(session, "cancel_job")
+                  : canWrite(session, "retry_job") &&
+                    job.version_id &&
+                    job.status !== "succeeded") && (
+                  <button
+                    type="button"
+                    className={cancellable(job) ? "risk" : "primary"}
+                    disabled={busy}
+                    onClick={() => attempt(() => update(job))}
+                  >
+                    {cancellable(job)
+                      ? t("runtime.cancel")
+                      : t("runtime.retry")}
+                  </button>
+                )}
                 {job.steps.map((step) => (
                   <article key={step.node_key}>
                     <div>
@@ -556,6 +567,9 @@ export function Runtime() {
                 </div>
                 <strong>{title(resource)}</strong>
                 <code>{resource.resource_id}</code>
+                {resource.evidence_kind === "worker_generated" && (
+                  <strong>{t("runtime.workerGenerated")}</strong>
+                )}
                 {resource.evidence_kind === "user_selection" && (
                   <strong>{t("runtime.userSelection")}</strong>
                 )}
@@ -579,8 +593,8 @@ export function Runtime() {
                       </button>
                     )}
                 </div>
-                <h2>{t("runtime.lineage")}</h2>
-                {!trace?.edges.length && (
+                {trace && <h2>{t("runtime.lineage")}</h2>}
+                {trace && !trace.edges.length && (
                   <p>
                     {t(resource.job_id ? "runtime.noEdges" : "runtime.origin")}
                   </p>

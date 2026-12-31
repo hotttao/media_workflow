@@ -2,7 +2,7 @@
 name: resource
 description: 确认声明下的具体内容何时可读并保存从输入到输出的关系
 dependencies: [resource_definition]
-related_workflow: [execution, resource_delivery]
+related_workflow: [platform_access, execution, resource_delivery]
 ---
 
 # 资源实例与来源
@@ -42,8 +42,7 @@ ResourceReady 在记录、附件和来源一并提交后产生。ResourceRetired
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | resource_id | uuid | 实例身份 |
-| workspace_id | uuid | 所属空间 |
-| owner_id | uuid | 所有者 |
+| owner | text | 由导入者或生产 Job 确定的所有者，不接受设备自行指定 |
 | definition_id | uuid | 声明身份 |
 | descriptor_digest | bytea | 写入时的结构摘要，用于核对解释依据 |
 | source_key | text | 生成或导入幂等键 |
@@ -54,7 +53,7 @@ ResourceReady 在记录、附件和来源一并提交后产生。ResourceRetired
 
 #### 约束与索引
 
-唯一 (workspace_id, source_key)。按归属、声明和状态索引。不同来源可生成相同字节。
+按 `(owner, resource_id)` 定位，生成或导入来源在 `(owner, source_key)` 下唯一。按归属、声明和状态索引。[跨入口访问](../../workflow/0006-platform_access/platform_access.md)逐项核对归属和用途，工作区绑定不隐含内容授权。不同来源可生成相同字节。
 
 ### `artifacts`
 
@@ -91,6 +90,8 @@ ResourceReady 在记录、附件和来源一并提交后产生。ResourceRetired
 #### 约束与索引
 
 output_id 唯一，生成时按选中派发、候选、端口和输出序号唯一。导入无生成字段。按 job_id、step_run_id 和输入资源 ID 建反查索引。由 Job 固定计划定位流程版本、Recipe、能力与绑定。
+
+自动图片任务保存 `worker_generated` 及所属 Job。输出内容可能是执行端为满足附件大小限制生成的副本，资源摘要只对应实际交付的字节。没有参考图时，仍按 Job 追溯来源。
 
 [交互式单步执行](../../workflow/0002-execution/execution.md#desktop-image)的本人选图必须标明证据类别，展示为“任务交付 · 本人选图”。可回溯原 Job、能力声明、操作号、原序号和交付摘要。请求指定的目标网站不能当作产物来源证明。零参考图保留作业来源，输入边为空。脱离任务手动导入的图片只记导入。证据类别按冻结的交付方式及实际证据裁定，不能由客户端自报升级。
 

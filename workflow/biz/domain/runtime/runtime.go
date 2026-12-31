@@ -19,7 +19,10 @@ var (
 	TooLarge = errors.New("image_too_large")
 )
 
-const UserSelection = "user_selection"
+const (
+	UserSelection   = "user_selection"
+	WorkerGenerated = "worker_generated"
+)
 
 type Resource struct {
 	EvidenceKind string    `json:"evidence_kind,omitempty"`
@@ -58,6 +61,7 @@ type Params struct {
 }
 type Node struct {
 	InteractiveImage bool   `json:"interactive_image,omitempty"`
+	AutomaticImage   bool   `json:"automatic_image,omitempty"`
 	VideoDefinition  string `json:"video_definition_id,omitempty"`
 	Prompt           string `json:"prompt,omitempty"`
 	Key              string `json:"key"`

@@ -1,11 +1,13 @@
 ---
 name: execution
 description: 将具名资源输入转为可追踪的节点调用
-participants: [Agent, workflow, Conductor, Worker, WebAPI, S3]
+participants: [获准用户, media_app, workflow, Conductor, Worker, WebAPI, S3]
 domains: [workflow_definition, resource, capability, execution]
 ---
 
 # 接受 Job 到选定输出
+
+[平台入口](../0006-platform_access/platform_access.md)按已验证用户受理。Agent 可按授权查状态，不能凭建稿权限直接提交、重试或取消。下图展示完整引擎流程，现有 Catalog 的设备直调沿用下文单步执行。
 
 | 触发 | 前置条件 | 成功结果 | 失败结果 |
 |---|---|---|---|
@@ -13,7 +15,7 @@ domains: [workflow_definition, resource, capability, execution]
 
 ```mermaid
 sequenceDiagram
-  participant A as 用户或 Agent
+  participant A as 用户或受托后端
   participant W as 执行用例
   participant J as Job 与 Dispatch
   participant C as Conductor
@@ -81,7 +83,7 @@ sequenceDiagram
 
 | 事务 | 参数来源及原子事实 | 事务外 |
 |---|---|---|
-| T1 | 调用方提供 key，服务按主体、工作区、键去重，固定计划、输入、Job、启动意图 | 启动引擎 |
+| T1 | 调用方提供 key，服务按所有者、原提交动作与请求键去重，固定计划、输入、Job、启动意图 | 启动引擎 |
 | T2 | 引擎返回 execution_id，条件绑定 Job，重复执行实例隔离 | 领取任务 |
 | T3 | 服务按节点运行和生成轮次确定 invocation_id，分配 dispatch_id，绑定尝试、执行资格、实例与租期 | 签发本次文件权限，调用供应商 |
 | 续租或登记操作 T3a | 按当前派发、租约和执行者条件更新，可登记同一操作 ID | 若受理成功但标识丢失，按逻辑调用 ID 查证 |
@@ -93,7 +95,7 @@ sequenceDiagram
 
 | 失败或竞争 | 规则 |
 |---|---|
-| 未授权或用户撤销 | 工作区来自已验证身份，调用前重查授权。单独校验 Worker 所有者与能力范围。断开 Agent Session 不取消 Job |
+| 未授权或用户撤销 | 主体来自已验证身份，调用前重查授权。工作区只在相应来源提供。单独校验 Worker 所有者与能力范围。断开 Agent Session 不取消 Job |
 | 提交响应丢失 | 以相同键和语义摘要返回同一 Job，参数不同报冲突。引擎超时先按关联键核实 |
 | 回执重送或晚到 | 已验证同一 Worker 的已接受同摘要回执可重放确认。不同摘要报冲突。旧租约未曾接受的结果不得登记 |
 | 本地离线、租约过期 | 无执行者时等待至计划期限，超期回报不可用。已调用但结果不明时先查证。只能在原绑定范围内重投，不向其他连接发送数据 |
@@ -113,7 +115,11 @@ sequenceDiagram
 
 <a id="desktop-image"></a>
 
-## 交互式图片单步执行
+## 图片单步执行
+
+自动交付与本人选图共用任务、派发、续租、暂停和资源事务。两种能力分别登记，模式来自冻结的签名。自动设备按稳定操作 ID 在本机记账并核验目标，获得唯一结果后通过当前租约交付 `worker_generated`。失租或回执不明时只查原操作，无从核实时暂停。只允许本人选图的设备不能接该自动队列。详见[自动交付协议](../../../../../workflow/biz/workflow/runtime/README.md#app-下单与设备自动交付)。
+
+### 本人选图
 
 [跨服务时序与事务](../../../../../../media_infra/docs/ddd/workflow/0004-desktop-image/desktop-image.md)规定当前 Catalog 的交互分支，使用现有任务库和附件，独立于上文的引擎流程。
 

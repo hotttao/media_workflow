@@ -1,11 +1,16 @@
 export type Session = {
   owner: string;
   read_only: boolean;
-  can_publish_capability?: boolean;
-  can_retire_capability?: boolean;
-  can_resume_job?: boolean;
-  can_cancel_job?: boolean;
+  write_operations?: string[];
 };
+export function canWrite(session: Session, ...names: string[]) {
+  return (
+    !session.read_only &&
+    Array.isArray(session.write_operations) &&
+    names.some((name) => session.write_operations?.includes(name))
+  );
+}
+
 type Page<T> = { items: T[]; next_after?: string };
 export class RequestError extends Error {
   readonly details?: unknown;
@@ -73,7 +78,9 @@ export class Catalog extends CatalogReader {
         typeof current.read_only !== "boolean" ||
         (this.identity &&
           (this.identity.owner !== current.owner ||
-            this.identity.read_only !== current.read_only))
+            this.identity.read_only !== current.read_only ||
+            JSON.stringify(this.identity.write_operations) !==
+              JSON.stringify(current.write_operations)))
       ) {
         this.expire();
         throw new RequestError("unauthorized");
@@ -117,6 +124,9 @@ export class Catalog extends CatalogReader {
       if (path === "/session") this.expire();
       else await this.revalidate();
     }
+    // The proxy may have lost the response after a committed write.
+    if (path === "/catalog" && response.status >= 500)
+      throw new RequestError("internal_error");
     if (response.status === 204) return;
     const item = await response.json().catch(() => ({ code: "bad_response" }));
     if (response.ok) this.aborted.signal.throwIfAborted();

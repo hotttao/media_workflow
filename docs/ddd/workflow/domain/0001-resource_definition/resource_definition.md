@@ -2,7 +2,7 @@
 name: resource_definition
 description: 维护同一资源类型的当前 Protobuf 声明，识别字段变化会影响的使用方
 dependencies: []
-related_workflow: [registration, field_change, authoring, publication, resource_delivery]
+related_workflow: [platform_access, registration, field_change, authoring, publication, resource_delivery]
 ---
 # 资源声明
 
@@ -46,7 +46,7 @@ FieldPath 以声明 ID、根消息和逐层字段号定位。嵌套消息中的�
 
 #### 约束与索引
 
-主键为 definition_id，命名空间和名称联合唯一。同键同内容重试返回原结果。停用保留身份与保留号。
+[平台接入](../../workflow/0006-platform_access/platform_access.md)时私有命名空间由已验证的所有者确定。Catalog 按 `(owner, definition_id)` 定位，`(owner, key)` 唯一。同一用户通过各入口读到同一份当前声明，不能用工作区或应用 ID 覆盖命名空间。同键同内容重试返回原结果。停用保留身份与保留号。
 
 ### `field_references`
 

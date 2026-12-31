@@ -107,7 +107,11 @@ func TestSessionLimitsDeviceAndJobControls(t *testing.T) {
 		{principal{readOnly: true}, false, false},
 	} {
 		c := app.NewContext(0)
-		sessionInfo(c, tc.p)
+		api := webAPI{ops: make(map[string]operation)}
+		for _, name := range []string{"publish_workflow_capability", "retire_workflow_capability", "resume_job", "cancel_job"} {
+			api.ops[name] = operation{tool: catalog.Tool{Name: name, Write: true}}
+		}
+		api.sessionInfo(c, tc.p)
 		var body map[string]any
 		if err := json.Unmarshal(c.Response.Body(), &body); err != nil {
 			t.Fatal(err)

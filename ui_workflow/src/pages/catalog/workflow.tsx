@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type Catalog,
+  canWrite,
   RequestError,
   type Session,
 } from "@/foundation/lib/catalog-api";
@@ -69,18 +70,27 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [notice, notify] = useState("");
+  const [listErrors, setListErrors] = useState<{
+    draft?: unknown;
+    definition?: unknown;
+  }>({});
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<Target>();
   const [report, setReport] = useState<Impact>();
   const [reload, setReload] = useState(0);
   const [confirm, setConfirm] = useState(false);
   const refresh = useCallback(async () => {
-    const [items, graphs] = await Promise.all([
+    // A panel may have access to drafts without the schema catalog, or vice versa.
+    const [items, graphs] = await Promise.allSettled([
       api.list<Definition>("list_definitions"),
       api.list<Summary>("list_workflow_drafts"),
     ]);
-    setDefs(items);
-    setDrafts(graphs);
+    setDefs(items.status === "fulfilled" ? items.value : []);
+    setDrafts(graphs.status === "fulfilled" ? graphs.value : []);
+    setListErrors({
+      definition: items.status === "rejected" ? items.reason : undefined,
+      draft: graphs.status === "rejected" ? graphs.reason : undefined,
+    });
   }, [api]);
   useEffect(() => {
     refresh()
@@ -186,11 +196,16 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
     });
   }
   const schema = view.kind === "definition";
-  const feedback = error || notice;
+  const listError =
+    !view.id &&
+    (view.kind === "draft" || view.kind === "definition") &&
+    listErrors[view.kind];
+  const problem = error || (listError ? reduceError(listError, tr) : "");
+  const feedback = problem || notice;
   const messages = feedback ? (
     <div
-      className={error ? "wf-note danger" : "wf-note"}
-      role={error ? "alert" : "status"}
+      className={problem ? "wf-note danger" : "wf-note"}
+      role={problem ? "alert" : "status"}
     >
       {feedback}
       <button
@@ -198,6 +213,8 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
         aria-label={tr("catalog.dismiss")}
         onClick={() => {
           setError("");
+          if (listError)
+            setListErrors({ ...listErrors, [view.kind]: undefined });
           notify("");
         }}
       >
@@ -363,7 +380,7 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
               key={view.kind}
               kind={view.kind}
               loading={loading}
-              failed={!!error}
+              failed={!!problem}
               search={query}
               changeSearch={setQuery}
             />
@@ -399,14 +416,16 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
               {report.can_delete ? (
                 <>
                   <p>{tr("catalog.noWorkflowUsesThisField")}</p>
-                  <label className="wf-row">
-                    <input
-                      type="checkbox"
-                      checked={confirm}
-                      onChange={(e) => setConfirm(e.target.checked)}
-                    />
-                    {tr("catalog.permanentlyRemoveThisField")}
-                  </label>
+                  {canWrite(session, "remove_definition_field") && (
+                    <label className="wf-row">
+                      <input
+                        type="checkbox"
+                        checked={confirm}
+                        onChange={(e) => setConfirm(e.target.checked)}
+                      />
+                      {tr("catalog.permanentlyRemoveThisField")}
+                    </label>
+                  )}
                 </>
               ) : (
                 <>
@@ -474,16 +493,17 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
                       )}
                     </div>
                   ))}
-                  {report.confirmation && !session.read_only && (
-                    <label className="wf-row wf-cascade">
-                      <input
-                        type="checkbox"
-                        checked={confirm}
-                        onChange={(e) => setConfirm(e.target.checked)}
-                      />
-                      {tr("catalog.cascadeWarning")}
-                    </label>
-                  )}
+                  {report.confirmation &&
+                    canWrite(session, "cascade_remove_definition_field") && (
+                      <label className="wf-row wf-cascade">
+                        <input
+                          type="checkbox"
+                          checked={confirm}
+                          onChange={(e) => setConfirm(e.target.checked)}
+                        />
+                        {tr("catalog.cascadeWarning")}
+                      </label>
+                    )}
                 </>
               )}
               <footer>
@@ -501,7 +521,7 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
                 {!report.can_delete &&
                   report.confirmation &&
                   confirm &&
-                  !session.read_only && (
+                  canWrite(session, "cascade_remove_definition_field") && (
                     <button
                       type="button"
                       className="danger"
@@ -511,7 +531,8 @@ function Workspace({ api, session, embedded, logout, tr }: WorkspaceProps) {
                       {tr("catalog.cascade")}
                     </button>
                   )}
-                {report.can_delete && !session.read_only ? (
+                {report.can_delete &&
+                canWrite(session, "remove_definition_field") ? (
                   <button
                     type="button"
                     className="danger"

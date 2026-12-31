@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
+	"slices"
 	"sync"
 	"time"
 
@@ -73,17 +74,9 @@ func (a *webAPI) session(ctx context.Context, c *app.RequestContext) {
 					webError(c, 403, "forbidden")
 					return
 				}
-				writable := false
-				for _, op := range a.ops {
-					if op.tool.Write && p.permits(op.tool.Name, true) {
-						writable = true
-						break
-					}
-				}
-				p.readOnly = !writable
 				p.audit(ctx, "session.read")
 			}
-			sessionInfo(c, p)
+			a.sessionInfo(c, p)
 		}
 		return
 	}
@@ -127,16 +120,25 @@ func (a *webAPI) session(ctx context.Context, c *app.RequestContext) {
 		return
 	}
 	setWebCookie(c, key, id, int(sessionLifetime.Seconds()))
-	sessionInfo(c, p)
+	a.sessionInfo(c, p)
 }
 
-func sessionInfo(c *app.RequestContext, p principal) {
+// In Infra the GET grant only supplies hints for the editor. Each POST
+// requires a separate credential carrying the requested operation.
+func (a *webAPI) sessionInfo(c *app.RequestContext, p principal) {
+	writes := []string{}
+	for name, op := range a.ops {
+		if op.tool.Write && p.permits(name, true) {
+			writes = append(writes, name)
+		}
+	}
+	slices.Sort(writes)
 	c.JSON(200, map[string]any{
-		"owner": p.owner, "read_only": p.readOnly,
-		"can_publish_capability": p.permits("publish_workflow_capability", true),
-		"can_retire_capability":  p.permits("retire_workflow_capability", true),
-		"can_resume_job":         p.permits("resume_job", true),
-		"can_cancel_job":         p.permits("cancel_job", true),
+		"owner": p.owner, "read_only": len(writes) == 0, "write_operations": writes,
+		"can_publish_capability": slices.Contains(writes, "publish_workflow_capability"),
+		"can_retire_capability":  slices.Contains(writes, "retire_workflow_capability"),
+		"can_resume_job":         slices.Contains(writes, "resume_job"),
+		"can_cancel_job":         slices.Contains(writes, "cancel_job"),
 	})
 }
 

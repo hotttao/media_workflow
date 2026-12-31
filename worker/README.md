@@ -1,5 +1,7 @@
 # worker
 
+当前 Catalog 的桌面自动生图使用[一次性 image-use Worker](tools/catalog/image_use.md)。由 Media App 确认后下单，设备按专用队列和任务 ID 领取。下方旧网关的 `gpt_image_use` 配置用于原版执行链路，不能领取新 Catalog 的任务。
+
 ## 执行日志关联
 
 网关领取响应中的只读 `_traceparent` 元数据由客户端提取为 Task 关联字段，并从Provider输入中移除。心跳、上传准备、完成/失败回写沿用标准W3C header；直接Storage PUT既不带API Token也不带追踪header。完成/失败/未确认日志记录trace_id和不透明Dispatch，不打印提示词、候选或上游错误正文。

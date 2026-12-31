@@ -1,5 +1,6 @@
 import { Box, Copy, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { canWrite } from "@/foundation/lib/catalog-api";
 import {
   type Definition,
   pathText,
@@ -30,6 +31,9 @@ export function DefinitionEditor({ id }: { id: string }) {
   const [root, setRoot] = useState("");
   const [fields, setFields] = useState([blank(1)]);
   const [file, setFile] = useState<File>();
+  const canCreate = canWrite(session, "create_definition");
+  const canRegister = canWrite(session, "register_definition");
+  const canSubmit = file ? canRegister : canCreate;
   useEffect(() => {
     if (id === "new") return;
     let ignore = false;
@@ -87,7 +91,11 @@ export function DefinitionEditor({ id }: { id: string }) {
                   {field.type}
                   {field.repeated ? "[]" : ""}
                 </span>
-                {!session.read_only && (
+                {canWrite(
+                  session,
+                  "remove_definition_field",
+                  "cascade_remove_definition_field",
+                ) && (
                   <button
                     type="button"
                     className="risk"
@@ -114,6 +122,7 @@ export function DefinitionEditor({ id }: { id: string }) {
       onChange={() => setDirty(true)}
       onSubmit={(e) => {
         e.preventDefault();
+        if (!canSubmit) return;
         setError("");
         void run(async () => {
           const payload = { key: key.trim(), root_message: root.trim() };
@@ -146,7 +155,7 @@ export function DefinitionEditor({ id }: { id: string }) {
     >
       <div className="wf-title">
         <h1>{tr("catalog.newDefinition")}</h1>
-        <button className="primary" disabled={busy} type="submit">
+        <button className="primary" disabled={busy || !canSubmit} type="submit">
           <Save />
           {tr("catalog.register")}
         </button>
@@ -174,8 +183,9 @@ export function DefinitionEditor({ id }: { id: string }) {
           </label>
         </div>
         {error && <p role="alert">{error}</p>}
-        <h2>{tr("catalog.fields")}</h2>
-        {!file &&
+        {canCreate && !file && <h2>{tr("catalog.fields")}</h2>}
+        {canCreate &&
+          !file &&
           fields.map((f, i) => {
             const edit = (patch: Partial<typeof f>) =>
               setFields((prev) =>
@@ -244,7 +254,7 @@ export function DefinitionEditor({ id }: { id: string }) {
               </div>
             );
           })}
-        {!file && (
+        {canCreate && !file && (
           <button
             type="button"
             className="add"
@@ -261,17 +271,19 @@ export function DefinitionEditor({ id }: { id: string }) {
             {tr("catalog.addField")}
           </button>
         )}
-        <details>
-          <summary>{tr("catalog.orImportProtobufDescriptor")}</summary>
-          <p>{tr("catalog.descriptorHelp")}</p>
-          <input
-            type="file"
-            onChange={(e) => {
-              setError("");
-              setFile(e.target.files?.[0]);
-            }}
-          />
-        </details>
+        {canRegister && (
+          <details open={!canCreate}>
+            <summary>{tr("catalog.orImportProtobufDescriptor")}</summary>
+            <p>{tr("catalog.descriptorHelp")}</p>
+            <input
+              type="file"
+              onChange={(e) => {
+                setError("");
+                setFile(e.target.files?.[0]);
+              }}
+            />
+          </details>
+        )}
       </fieldset>
     </form>
   );
